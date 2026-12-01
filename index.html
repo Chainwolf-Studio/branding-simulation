@@ -162,11 +162,18 @@ setTimeout(function () {
    Înlocuiți null cu obiectul firebaseConfig din consola Firebase
    (Project settings → Your apps → Web app → SDK setup and configuration → Config).
    Lipiți DOAR obiectul dintre acolade, de exemplu:
-     window.FIREBASE_CONFIG = { apiKey: "AIzaSyADUUCQUU-sPreN3-bJwsxyd19Pt9Ncc8A", authDomain: "test-joc-simulare-branding.firebaseapp.com", projectId: "test-joc-simulare-branding", storageBucket: "test-joc-simulare-branding.firebasestorage.app", messagingSenderId: "397484212693", appId: "1:397484212693:web:a12276e24eaaef9e92bd5c" };
+     window.FIREBASE_CONFIG = { apiKey: "…", authDomain: "…", projectId: "…", storageBucket: "…", messagingSenderId: "…", appId: "…" };
    Dacă rămâne null, aplicația rulează în MOD DEMONSTRATIV: totul se
    salvează doar în browserul curent, util pentru a o încerca.
    ===================================================================== */
-window.FIREBASE_CONFIG = null;
+window.FIREBASE_CONFIG = {
+  apiKey: "AIzaSyADUUCQUU-sPreN3-bJwsxyd19Pt9Ncc8A",
+  authDomain: "test-joc-simulare-branding.firebaseapp.com",
+  projectId: "test-joc-simulare-branding",
+  storageBucket: "test-joc-simulare-branding.firebasestorage.app",
+  messagingSenderId: "397484212693",
+  appId: "1:397484212693:web:a12276e24eaaef9e92bd5c"
+};
 </script>
 <script type="module">
 {
