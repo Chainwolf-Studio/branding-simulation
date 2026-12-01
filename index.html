@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1240e0">
+<title>Joc de poziționare</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm classroom instrument, exact numbers, no decoration
+   IDEA: the positioning map printed on the seminar handout, now tappable
+   PICTURE: the 10×10 market grid, shaded by how crowded each segment is
+   COLOUR and TYPE: cobalt title strip, white ground, ink, pale cobalt zones; Space Grotesk + Inter
+   LAYOUT: one narrow column on phones, grid first, the main action sticky at the bottom */
+:root{--bg:#fff;--ink:#0b0b10;--mut:#596074;--line:#dfe3ee;--zone:#eef2ff;--card:#fff;--acc:#1240e0;--accInk:#1240e0;--ok:#0d7f57;--bad:#b3261e;--heat:18,64,224;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0a0d18;--ink:#e8ebf5;--mut:#9aa3b8;--line:#252c44;--zone:#131a33;--card:#0f1426;--accInk:#8fa6ff;--ok:#3fd29b;--bad:#ff8a80;--heat:96,128,255;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#0a0d18;--ink:#e8ebf5;--mut:#9aa3b8;--line:#252c44;--zone:#131a33;--card:#0f1426;--accInk:#8fa6ff;--ok:#3fd29b;--bad:#ff8a80;--heat:96,128,255;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:600;line-height:1.1;margin:0;text-wrap:balance}
+h2{font-size:22px}h3{font-size:18px}
+p{margin:.4em 0}
+button,input,select{font:inherit;color:inherit}
+.strip{background:var(--acc);color:#fff;padding:12px max(4vw,16px);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.strip h1{font-size:19px;flex:1 1 160px;min-width:auto}
+.strip .who{font-size:14px;opacity:.9;min-width:auto}
+.strip button{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:8px;padding:6px 12px;min-height:36px;cursor:pointer}
+.demo{background:#fff4d6;color:#3d2c00;font-size:14px;padding:8px max(4vw,16px);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.demo select,.demo button{border:1px solid #c9a94a;background:#fffaf0;border-radius:6px;padding:4px 8px;min-height:34px;color:#3d2c00}
+main{max-width:980px;margin:0 auto;padding:16px max(4vw,16px) 120px}
+.tabs{display:flex;gap:4px;overflow-x:auto;position:sticky;top:0;z-index:5;background:var(--bg);padding:8px max(4vw,16px);border-bottom:1px solid var(--line);scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs button{flex:none;border:0;background:none;padding:8px 14px;border-radius:999px;min-height:40px;cursor:pointer;color:var(--mut);font-weight:500}
+.tabs button[aria-current=true]{background:var(--zone);color:var(--accInk)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 14px}
+.zone{background:var(--zone);border-radius:12px;padding:14px 16px;margin:0 0 14px}
+.status{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.status b{font-family:"Space Grotesk",sans-serif;font-size:17px}
+.pill{display:inline-block;font-size:13px;padding:2px 10px;border-radius:999px;background:var(--zone);color:var(--accInk);font-weight:600;white-space:nowrap}
+.pill.ok{background:rgba(13,127,87,.12);color:var(--ok)}.pill.bad{background:rgba(179,38,30,.1);color:var(--bad)}
+.cd{font-variant-numeric:tabular-nums;font-weight:600}
+.mut{color:var(--mut)}.small{font-size:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--acc);color:#fff;border:0;border-radius:10px;padding:10px 18px;min-height:44px;font-weight:600;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accInk);border:1px solid var(--line)}
+.btn.danger{background:transparent;color:var(--bad);border:1px solid var(--line)}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:14px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn:focus-visible,.tabs button:focus-visible,.gc:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #7d98ff;outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.end{justify-content:flex-end}
+label.f{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+input.in,select.in{font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);min-height:44px;width:100%}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:10px 0 14px}
+/* market grid */
+.grid{display:grid;grid-template-columns:22px repeat(10,minmax(0,1fr));gap:2px;max-width:560px;margin:0 auto}
+.gh{font-size:12px;color:var(--mut);display:flex;align-items:center;justify-content:center;font-weight:600}
+.gc{aspect-ratio:1;border:1px solid var(--line);border-radius:5px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:clamp(9px,2.5vw,13px);font-variant-numeric:tabular-nums;padding:0;background:var(--card);position:relative;line-height:1.05}
+.int .gc{cursor:pointer}
+.gc.start{font-size:8px;color:var(--mut);background:var(--zone);letter-spacing:0}
+.gc .v{opacity:.8}
+.gc .mine{display:flex;flex-wrap:wrap;justify-content:center;gap:1px}
+.gc .mine i{font-style:normal;background:var(--ink);color:var(--bg);border-radius:999px;min-width:15px;height:15px;font-size:10px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;padding:0 3px}
+.gc.selc{outline:3px solid #f0a500;outline-offset:-1px}
+.gc.from{box-shadow:inset 0 0 0 2px #f0a500}
+.gc.big{font-size:clamp(11px,3vw,16px);font-weight:600}
+.grid.pick .gc:not(.start){border-style:dashed}
+.axes{display:flex;justify-content:space-between;max-width:560px;margin:4px auto 0;padding-left:24px;font-size:13px;color:var(--mut)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);justify-content:center;margin-top:8px}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.sw{width:14px;height:14px;border-radius:3px;display:inline-block;border:1px solid var(--line)}
+/* budget meter */
+.meter{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.meter div{background:var(--zone);border-radius:10px;padding:8px 10px}
+.meter small{display:block;font-size:13px;color:var(--mut)}
+.meter b{font-family:"Space Grotesk",sans-serif;font-size:clamp(17px,5vw,22px);font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar{height:8px;border-radius:99px;background:var(--zone);overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+.bar.over i{background:var(--bad)}
+/* brand list */
+.brands{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.brands li{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.brands li.sel{border-color:#f0a500;box-shadow:0 0 0 2px rgba(240,165,0,.35)}
+.bn{width:30px;height:30px;border-radius:99px;background:var(--ink);color:var(--bg);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px}
+.bn.new{background:var(--acc);color:#fff}
+.mv{font-variant-numeric:tabular-nums}
+.mv b{font-family:"Space Grotesk",sans-serif}
+.acts{display:flex;gap:6px}
+.sticky{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:10px max(4vw,16px) calc(10px + env(safe-area-inset-bottom));z-index:8}
+.sticky .in2{max-width:980px;margin:0 auto;display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+/* tables */
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-size:13px;color:var(--mut);font-weight:600}
+th:first-child,td:first-child{text-align:left}
+tr.me td{background:var(--zone);font-weight:600}
+td.me,th.me{background:var(--zone)}
+td.l,th.l{text-align:left}
+.rounds{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding-bottom:2px}
+.rounds button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;min-height:38px;min-width:44px;padding:4px 12px;cursor:pointer}
+.rounds button[aria-current=true]{background:var(--acc);color:#fff;border-color:var(--acc)}
+.share{display:grid;gap:6px}
+.share div{display:grid;grid-template-columns:70px 1fr 54px;gap:8px;align-items:center;font-size:14px}
+.share .bar{height:12px}
+.fig{position:relative;height:260px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.podium{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.podium li{display:grid;grid-template-columns:36px 1fr auto auto;gap:10px;align-items:center;padding:10px 12px;border-radius:10px;background:var(--zone)}
+.podium .g{font-family:"Space Grotesk",sans-serif;font-size:20px;font-weight:600}
+.podium .rk{font-family:"Space Grotesk",sans-serif;font-weight:600;color:var(--mut)}
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(5,8,20,.45);z-index:20;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal[hidden]{display:none}
+.mbox{background:var(--card);color:var(--ink);border-radius:14px;padding:18px;max-width:520px;width:100%;max-height:88vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.mbox.wide{max-width:960px}
+@media(max-width:600px){.modal.sheet{align-items:flex-end;padding:0}.modal.sheet .mbox{border-radius:16px 16px 0 0;padding-bottom:calc(18px + env(safe-area-inset-bottom))}}
+.opts{display:grid;gap:8px;margin-top:12px}
+.opts button{display:flex;justify-content:space-between;gap:10px;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 12px;min-height:48px;cursor:pointer}
+.opts button:disabled{opacity:.45;cursor:not-allowed}
+.qrs{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+.qr{border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+.qr svg{width:150px;height:150px;background:#fff;border-radius:6px}
+.qr .code{font-family:"Space Grotesk",sans-serif;font-size:24px;letter-spacing:.06em;font-weight:600}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:15px;z-index:30;max-width:90vw;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+.hero{padding:22px 0 8px}
+.hero h2{font-size:clamp(26px,6vw,38px);margin-bottom:8px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.warn{color:var(--bad)}
+.okc{color:var(--ok)}
+.gl{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.gl button{width:100%;display:flex;justify-content:space-between;gap:10px;align-items:center;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:12px 14px;min-height:52px;cursor:pointer;text-align:left}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 6px}}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<div id="demobar" class="demo" hidden></div>
+<header class="strip"><h1>Poziționarea brandurilor</h1><span class="who" id="who"></span><span id="hdrbtn"></span></header>
+<nav class="tabs" id="tabs" hidden></nav>
+<main id="app"><p class="mut">Se încarcă…</p></main>
+<div id="sticky"></div>
+<div id="modal" class="modal" hidden></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script type="module">
+{
+/* =====================================================================
+   CONFIGURARE
+   Lipiți aici obiectul firebaseConfig din consola Firebase
+   (Project settings → Your apps → Web app → SDK setup and configuration).
+   Dacă rămâne null, aplicația rulează în MOD DEMONSTRATIV: totul se
+   salvează doar în browserul curent, util pentru a o încerca.
+   ===================================================================== */
+const FIREBASE_CONFIG = const firebaseConfig = {
+
+  apiKey: "AIzaSyADUUCQUU-sPreN3-bJwsxyd19Pt9Ncc8A",
+
+  authDomain: "test-joc-simulare-branding.firebaseapp.com",
+
+  projectId: "test-joc-simulare-branding",
+
+  storageBucket: "test-joc-simulare-branding.firebasestorage.app",
+
+  messagingSenderId: "397484212693",
+
+  appId: "1:397484212693:web:a12276e24eaaef9e92bd5c"
+
+};
+const FIREBASE_VERSION = '10.12.2';
+
+/* =====================================================================
+   MOTORUL JOCULUI (aceleași reguli ca în fișierul Excel)
+   ===================================================================== */
+/*ENGINE-START*/
+const ROWS = 'ABCDEFGHIJ';
+const START = 'J1';
+const SALES = [
+  [60,60,120,60,120,180,360,720,1200,1800],
+  [60,120,240,120,60,120,180,360,720,1200],
+  [120,240,480,240,120,60,120,180,360,720],
+  [240,480,960,480,240,120,60,120,180,360],
+  [120,240,480,240,120,60,120,60,120,180],
+  [120,180,360,180,120,60,60,120,60,120],
+  [180,360,720,360,180,60,120,240,120,60],
+  [360,720,1200,720,360,120,240,480,240,120],
+  [180,360,720,360,180,240,480,960,480,240],
+  [0,180,360,180,60,120,240,480,240,120]
+];
+const STEP_COST = 200;
+const isCell = c => typeof c === 'string' && /^[A-J](10|[1-9])$/.test(c) && c !== START;
+const rc = c => ({ r: ROWS.indexOf(c[0]), c: +c.slice(1) });
+const idx = c => { const p = rc(c); return p.r * 10 + p.c - 1; };
+const dist = (a, b) => { const p = rc(a), q = rc(b); return Math.abs(p.r - q.r) + Math.abs(p.c - q.c); };
+const moveCost = (from, to) => STEP_COST * dist(from || START, to);
+const segSales = c => { const p = rc(c); return SALES[p.r][p.c - 1]; };
+function portfolioCost(prev, next) {
+  let s = 0;
+  next.forEach((c, i) => { s += moveCost(prev[i] || START, c); });
+  return s;
+}
+function checkPortfolio(prev, next, maxBrands) {
+  if (!Array.isArray(next)) return 'Decizie invalidă';
+  if (next.length < prev.length) return 'Brandurile lansate nu pot fi retrase';
+  if (next.length > maxBrands) return 'Maximum ' + maxBrands + ' branduri';
+  for (const c of next) if (!isCell(c)) return 'Poziție invalidă: ' + c;
+  return '';
+}
+function rankEq(values) { // ca RANK.EQ din Excel, descrescător
+  return values.map(v => 1 + values.filter(w => w > v + 1e-9).length);
+}
+function computeRound(game, prevResult, decisions) {
+  const N = game.numTeams, round = prevResult ? prevResult.round + 1 : 1;
+  const T = {};
+  for (let t = 1; t <= N; t++) {
+    const pt = prevResult && prevResult.teams[t];
+    const prev = pt ? pt.portfolio : [];
+    const budgetStart = pt ? pt.budget : game.startBudget;
+    let p = decisions[t], flag = '';
+    if (p) {
+      const err = checkPortfolio(prev, p, game.maxBrands);
+      if (err) { flag = err; p = null; }
+      else if (portfolioCost(prev, p) > budgetStart + 1e-9) { flag = 'Cost peste buget — decizie ignorată'; p = null; }
+    }
+    const portfolio = p ? p.slice() : prev.slice();
+    T[t] = { portfolio, submitted: !!decisions[t], flag, budgetStart, cost: portfolioCost(prev, portfolio) };
+  }
+  const map = new Array(100).fill(0);
+  for (let t = 1; t <= N; t++) T[t].portfolio.forEach(c => map[idx(c)]++);
+  let market = 0;
+  for (let t = 1; t <= N; t++) {
+    const x = T[t];
+    x.brandSales = x.portfolio.map(c => segSales(c) / map[idx(c)]);
+    x.sales = x.brandSales.reduce((a, b) => a + b, 0);
+    x.profit = x.sales - x.cost;
+    x.budget = x.budgetStart + x.profit;
+    market += x.sales;
+  }
+  const ids = Object.keys(T).map(Number);
+  const rB = rankEq(ids.map(t => T[t].budget)), rP = rankEq(ids.map(t => T[t].profit));
+  ids.forEach((t, i) => { T[t].rank = rB[i]; T[t].roundRank = rP[i]; T[t].share = market ? T[t].sales / market : 0; });
+  return { round, teams: T, map, market, closedAt: Date.now() };
+}
+function grade(rank, n) { return rank <= 2 ? 10 : rank >= n - 1 ? 6 : 8; }
+/*ENGINE-END*/
+
+/* =====================================================================
+   UTILITARE
+   ===================================================================== */
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+const fmt = n => Math.round(n || 0).toLocaleString('ro-RO');
+const pct = n => (Math.round((n || 0) * 1000) / 10).toLocaleString('ro-RO') + '%';
+const hhmm = ms => new Date(ms).toLocaleTimeString('ro-RO', { hour: '2-digit', minute: '2-digit' });
+const ALPH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const rnd = n => Array.from(crypto.getRandomValues(new Uint32Array(n)), x => ALPH[x % ALPH.length]).join('');
+const ls = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  del(k) { try { localStorage.removeItem(k); } catch {} }
+};
+const PALETTE = ['#1240e0', '#e0631b', '#0f9d76', '#c81e5b', '#7a4fd6', '#b08800', '#0a8fb8', '#6b6b6b', '#d43f3f', '#3f8f2f'];
+const teamColor = t => PALETTE[(t - 1) % PALETTE.length];
+function toast(msg, ms = 2600) {
+  const el = $('#toast'); el.textContent = msg; el.classList.add('on');
+  clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('on'), ms);
+}
+
+/* =====================================================================
+   STOCARE: Firebase (real, multi-utilizator) sau demo (doar acest browser)
+   ===================================================================== */
+async function makeFirebase(cfg) {
+  const base = `https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}/`;
+  const [A, F, U] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-firestore.js'), import(base + 'firebase-auth.js')]);
+  const app = A.initializeApp(cfg), db = F.getFirestore(app), auth = U.getAuth(app);
+  const gdoc = g => F.doc(db, 'games', g);
+  return {
+    mode: 'firebase',
+    onAuth: cb => U.onAuthStateChanged(auth, u => cb(u ? { email: u.email, uid: u.uid } : null)),
+    login: (e, p) => U.signInWithEmailAndPassword(auth, e, p),
+    logout: () => U.signOut(auth),
+    onGame: (g, cb, er) => F.onSnapshot(gdoc(g), s => cb(s.exists() ? { id: s.id, ...s.data() } : null), er),
+    onResults: (g, cb, er) => F.onSnapshot(F.collection(db, 'games', g, 'results'), q => cb(q.docs.map(d => d.data()).sort((a, b) => a.round - b.round)), er),
+    onTeam: (g, c, cb, er) => F.onSnapshot(F.doc(db, 'games', g, 'teams', c), s => cb(s.exists() ? { code: s.id, ...s.data() } : null), er),
+    saveTeam: (g, c, patch) => F.updateDoc(F.doc(db, 'games', g, 'teams', c), patch),
+    onGames: (cb, er) => F.onSnapshot(F.query(F.collection(db, 'games'), F.where('owner', '==', auth.currentUser.uid)), q => cb(q.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => b.createdAt - a.createdAt)), er),
+    onTeams: (g, cb, er) => F.onSnapshot(F.collection(db, 'games', g, 'teams'), q => cb(q.docs.map(d => ({ code: d.id, ...d.data() })).sort((a, b) => a.team - b.team)), er),
+    async createGame(cfgGame) {
+      let gid;
+      for (let i = 0; i < 6; i++) { gid = rnd(5); if (!(await F.getDoc(gdoc(gid))).exists()) break; }
+      const b = F.writeBatch(db);
+      b.set(gdoc(gid), { ...cfgGame, status: 'lobby', round: 0, deadline: null, createdAt: Date.now(), owner: auth.currentUser.uid });
+      for (let t = 1; t <= cfgGame.numTeams; t++) b.set(F.doc(db, 'games', gid, 'teams', rnd(6)), { team: t, portfolio: [], round: 0, submittedAt: 0, cost: 0 });
+      await b.commit();
+      return gid;
+    },
+    updateGame: (g, patch) => F.updateDoc(gdoc(g), patch),
+    async closeRound(g, res, patch) { const b = F.writeBatch(db); b.set(F.doc(db, 'games', g, 'results', String(res.round)), res); b.update(gdoc(g), patch); await b.commit(); },
+    async reopenRound(g, r, patch) { const b = F.writeBatch(db); b.delete(F.doc(db, 'games', g, 'results', String(r))); b.update(gdoc(g), patch); await b.commit(); }
+  };
+}
+
+function makeDemo() {
+  const KEY = 'pozitionare-demo-v1';
+  let st = ls.get(KEY) || { games: {} };
+  const subs = new Set();
+  const emit = () => subs.forEach(f => f());
+  const save = () => { ls.set(KEY, st); emit(); };
+  addEventListener('storage', e => { if (e.key === KEY) { st = ls.get(KEY) || { games: {} }; emit(); } });
+  const sub = fn => { let last; const f = () => { const v = fn(); const s = JSON.stringify(v.val); if (s !== last) { last = s; v.cb(JSON.parse(s)); } }; subs.add(f); setTimeout(f, 0); return () => subs.delete(f); };
+  const G = g => st.games[g];
+  return {
+    mode: 'demo',
+    onAuth: cb => { setTimeout(() => cb({ email: 'profesor (demo)', uid: 'demo' }), 0); return () => {}; },
+    login: async () => {}, logout: async () => {},
+    onGame: (g, cb) => sub(() => ({ cb, val: G(g) ? { id: g, ...G(g).game } : null })),
+    onResults: (g, cb) => sub(() => ({ cb, val: G(g) ? Object.values(G(g).results).sort((a, b) => a.round - b.round) : [] })),
+    onTeam: (g, c, cb) => sub(() => ({ cb, val: G(g) && G(g).teams[c] ? { code: c, ...G(g).teams[c] } : null })),
+    async saveTeam(g, c, patch) {
+      const x = G(g); if (!x || !x.teams[c]) throw new Error('Echipă inexistentă');
+      if (x.game.status !== 'open' || patch.round !== x.game.round) throw new Error('Runda nu este deschisă');
+      Object.assign(x.teams[c], patch); save();
+    },
+    onGames: cb => sub(() => ({ cb, val: Object.entries(st.games).map(([id, x]) => ({ id, ...x.game })).sort((a, b) => b.createdAt - a.createdAt) })),
+    onTeams: (g, cb) => sub(() => ({ cb, val: G(g) ? Object.entries(G(g).teams).map(([code, x]) => ({ code, ...x })).sort((a, b) => a.team - b.team) : [] })),
+    async createGame(cfg) {
+      const gid = rnd(5), teams = {};
+      for (let t = 1; t <= cfg.numTeams; t++) teams[rnd(6)] = { team: t, portfolio: [], round: 0, submittedAt: 0, cost: 0 };
+      st.games[gid] = { game: { ...cfg, status: 'lobby', round: 0, deadline: null, createdAt: Date.now(), owner: 'demo' }, teams, results: {} };
+      save(); return gid;
+    },
+    async updateGame(g, patch) { Object.assign(G(g).game, patch); save(); },
+    async closeRound(g, res, patch) { G(g).results[res.round] = JSON.parse(JSON.stringify(res)); Object.assign(G(g).game, patch); save(); },
+    async reopenRound(g, r, patch) { delete G(g).results[r]; Object.assign(G(g).game, patch); save(); },
+    reset() { st = { games: {} }; save(); },
+    teamCodes: g => G(g) ? Object.entries(G(g).teams).map(([code, x]) => ({ code, team: x.team })).sort((a, b) => a.team - b.team) : []
+  };
+}
+
+/* =====================================================================
+   STAREA APLICAȚIEI
+   ===================================================================== */
+let api;
+const S = {
+  role: 'home', user: null, gid: null, code: null, asAdmin: false,
+  game: null, results: [], team: null, teams: [], games: null,
+  tab: 'decizii', atab: 'control', viewRound: null, mapMode: 'count',
+  draft: { key: '', round: 0, portfolio: [], dirty: false, sel: null, conflict: false },
+  joinErr: '', loginErr: '', busy: false
+};
+let unsubs = [];
+const onErr = e => { console.error(e); toast('Eroare de conexiune: ' + (e && e.code || e && e.message || e)); };
+function clearSubs() { unsubs.forEach(u => { try { u(); } catch {} }); unsubs = []; }
+function subscribe() {
+  clearSubs();
+  S.game = null; S.results = []; S.team = null; S.teams = [];
+  if (S.role === 'team' && S.gid && S.code) {
+    unsubs.push(api.onGame(S.gid, g => { S.game = g; if (!g) return leave('Jocul nu există.'); syncDraft(); render(); }, onErr));
+    unsubs.push(api.onResults(S.gid, r => { S.results = r; syncDraft(); render(); }, onErr));
+    unsubs.push(api.onTeam(S.gid, S.code, t => { if (!t) return leave('Codul echipei nu este valid pentru acest joc.'); S.team = t; syncDraft(); render(); }, onErr));
+  } else if (S.role === 'admin' && S.user) {
+    if (S.gid) {
+      unsubs.push(api.onGame(S.gid, g => { S.game = g; if (!g) { S.gid = null; ls.del('pozitionare-admin-gid'); subscribe(); } render(); }, onErr));
+      unsubs.push(api.onResults(S.gid, r => { S.results = r; render(); }, onErr));
+      unsubs.push(api.onTeams(S.gid, t => { S.teams = t; render(); }, onErr));
+    } else {
+      unsubs.push(api.onGames(g => { S.games = g; render(); }, onErr));
+    }
+  }
+  render();
+}
+function leave(msg) {
+  if (S.asAdmin) { S.role = 'admin'; S.asAdmin = false; S.code = null; subscribe(); return; }
+  ls.del('pozitionare-sesiune'); S.role = 'home'; S.code = null; S.gid = null; S.joinErr = msg || ''; clearSubs(); render();
+}
+
+/* ---------- date derivate ---------- */
+const resOf = r => S.results.find(x => x.round === r) || null;
+const lastRes = () => S.results.length ? S.results[S.results.length - 1] : null;
+function prevPortfolio() { const r = resOf(S.game.round - 1); return r && r.teams[S.team.team] ? r.teams[S.team.team].portfolio.slice() : []; }
+function startBudget() { const r = resOf(S.game.round - 1); return r && r.teams[S.team.team] ? r.teams[S.team.team].budget : S.game.startBudget; }
+function submitted() { const t = S.team, g = S.game; return t && g && g.status === 'open' && t.round === g.round && t.submittedAt ? t : null; }
+function syncDraft() {
+  if (!S.game || !S.team) return;
+  const g = S.game, sub = submitted();
+  const key = [g.status, g.round, sub ? sub.submittedAt : 0, S.results.length].join('|');
+  if (S.draft.key === key) return;
+  if (S.draft.dirty && S.draft.round === g.round && g.status === 'open' && S.draft.key.split('|')[3] == S.results.length) { S.draft.key = key; S.draft.conflict = !!sub; return; }
+  S.draft = { key, round: g.round, portfolio: sub ? sub.portfolio.slice() : prevPortfolio(), dirty: false, sel: null, conflict: false };
+}
+
+/* =====================================================================
+   RANDARE
+   ===================================================================== */
+let pendingRender = false, roList = [];
+function render() {
+  const ae = document.activeElement;
+  if (ae && $('#app').contains(ae) && (ae.tagName === 'INPUT' || ae.tagName === 'SELECT')) { pendingRender = true; return; }
+  pendingRender = false;
+  renderChrome();
+  $('#sticky').innerHTML = '';
+  roList.forEach(r => r.disconnect()); roList = [];
+  let h = '';
+  if (S.role === 'home') h = viewHome();
+  else if (S.role === 'team') h = viewTeam();
+  else if (S.role === 'admin') h = !S.user ? viewLogin() : !S.gid ? viewGames() : viewAdmin();
+  $('#app').innerHTML = h;
+  afterRender();
+}
+document.addEventListener('focusout', () => setTimeout(() => { if (pendingRender) render(); }, 50));
+
+function renderChrome() {
+  const db = $('#demobar');
+  if (api.mode === 'demo') {
+    db.hidden = false;
+    const gid = S.gid || (S.games && S.games[0] && S.games[0].id);
+    const codes = gid ? api.teamCodes(gid) : [];
+    const cur = S.role === 'team' ? `t:${S.code}|${S.gid}` : S.role === 'admin' ? 'admin' : '';
+    db.innerHTML = `<b>Mod demonstrativ</b><span>Datele rămân doar în acest browser. Comutați rolul ca să vedeți ambele perspective:</span>
+      <select id="demorole" aria-label="Rol"><option value="" ${cur === '' ? 'selected' : ''}>Pagina de start</option><option value="admin" ${cur === 'admin' ? 'selected' : ''}>Profesor</option>${codes.map(c => `<option value="t:${esc(c.code)}|${esc(gid)}" ${cur === `t:${c.code}|${gid}` ? 'selected' : ''}>Echipa ${c.team}</option>`).join('')}</select>
+      <button data-a="demoreset">Resetează demo</button>`;
+  } else db.hidden = true;
+  const who = $('#who'), hb = $('#hdrbtn');
+  if (S.role === 'team' && S.team) { who.textContent = `Echipa ${S.team.team} · joc ${S.gid}`; hb.innerHTML = S.asAdmin ? '<button data-a="back">Înapoi la profesor</button>' : '<button data-a="exit">Ieșire</button>'; }
+  else if (S.role === 'admin' && S.user) { who.textContent = S.gid ? `Profesor · joc ${S.gid}` : 'Profesor'; hb.innerHTML = S.gid ? '<button data-a="games">Jocurile mele</button>' : (api.mode === 'firebase' ? '<button data-a="logout">Deconectare</button>' : ''); }
+  else { who.textContent = ''; hb.innerHTML = S.role === 'admin' ? '<button data-a="home">Înapoi</button>' : ''; }
+  const tabs = $('#tabs');
+  let list = null, cur;
+  if (S.role === 'team' && S.game && S.team) { list = [['decizii', 'Decizii'], ['rezultate', 'Rezultate'], ['harta', 'Harta concurenței'], ['pozitii', 'Poziționări'], ['reguli', 'Reguli']]; cur = S.tab; }
+  if (S.role === 'admin' && S.gid && S.game) { list = [['control', 'Control joc'], ['rezultate', 'Rezultate'], ['harta', 'Harta concurenței'], ['pozitii', 'Poziționări'], ['reguli', 'Reguli']]; cur = S.atab; }
+  tabs.hidden = !list;
+  if (list) tabs.innerHTML = list.map(([k, l]) => `<button data-a="tab" data-tab="${k}" aria-current="${k === cur}">${l}</button>`).join('');
+}
+
+/* ---------- ecrane de intrare ---------- */
+function viewHome() {
+  const s = ls.get('pozitionare-sesiune');
+  return `<section class="hero"><h2>Joc de simulare a poziționării brandurilor</h2>
+  <p class="mut">Fiecare echipă își introduce deciziile de pe telefon. Rezultatele, harta concurenței și poziționările apar automat după închiderea fiecărei runde.</p></section>
+  ${api.mode === 'demo' ? `<div class="zone small"><b>Cum încercați demonstrația:</b> alegeți „Profesor” din bara galbenă și porniți runda 1; apoi alegeți „Echipa 1”, atingeți câteva segmente din hartă și trimiteți decizia. Înapoi la „Profesor”, butonul „Demo: decizii aleatorii” completează restul echipelor, iar „Închide runda” publică rezultatele.</div>` : ''}
+  <div class="two">
+   <form class="card" id="joinform"><h3>Intră în echipă</h3>
+    <div class="fgrid"><label class="f">Codul jocului<input class="in" id="jg" autocomplete="off" autocapitalize="characters" value="${esc(s && s.gid || '')}" required></label>
+    <label class="f">Codul echipei<input class="in" id="jt" autocomplete="off" autocapitalize="characters" value="${esc(s && s.code || '')}" required></label></div>
+    ${S.joinErr ? `<p class="warn small">${esc(S.joinErr)}</p>` : ''}
+    <button class="btn" type="submit">Intră</button>
+    <p class="mut small">Codurile le primiți de la profesor (sau scanați codul QR afișat în sală).</p></form>
+   <div class="card"><h3>Profesor</h3><p class="mut">Creați un joc, porniți și închideți rundele, urmăriți deciziile în timp real.</p><button class="btn ghost" data-a="admin">Panoul profesorului</button></div>
+  </div>`;
+}
+function viewLogin() {
+  return `<form class="card" id="loginform" style="max-width:420px;margin:24px auto"><h3>Autentificare profesor</h3>
+   <div class="fgrid" style="grid-template-columns:1fr"><label class="f">E-mail<input class="in" id="le" type="email" autocomplete="username" required></label>
+   <label class="f">Parolă<input class="in" id="lp" type="password" autocomplete="current-password" required></label></div>
+   ${S.loginErr ? `<p class="warn small">${esc(S.loginErr)}</p>` : ''}
+   <button class="btn" type="submit" ${S.busy ? 'disabled' : ''}>Intră</button></form>`;
+}
+function viewGames() {
+  const g = S.games;
+  return `<div class="two"><form class="card" id="newgame"><h3>Joc nou</h3>
+   <div class="fgrid"><label class="f">Denumire (ex. seminar)<input class="in" id="ng_name" placeholder="Seminar gr. 231"></label>
+   <label class="f">Echipe<input class="in" id="ng_t" type="number" min="2" max="20" value="8"></label>
+   <label class="f">Runde<input class="in" id="ng_r" type="number" min="1" max="12" value="6"></label>
+   <label class="f">Branduri / echipă<input class="in" id="ng_b" type="number" min="1" max="20" value="10"></label>
+   <label class="f">Buget inițial (u.m.)<input class="in" id="ng_bud" type="number" min="0" step="100" value="5000"></label></div>
+   <button class="btn" type="submit" ${S.busy ? 'disabled' : ''}>Creează jocul</button></form>
+  <div class="card"><h3>Jocurile mele</h3>${!g ? '<p class="mut">Se încarcă…</p>' : !g.length ? '<p class="mut">Niciun joc încă. Creați unul pentru fiecare seminar.</p>' :
+    `<ul class="gl">${g.map(x => `<li><button data-a="opengame" data-gid="${esc(x.id)}"><span><b>${esc(x.name || 'Joc')}</b><br><span class="mut small">cod ${esc(x.id)} · ${new Date(x.createdAt).toLocaleDateString('ro-RO')}</span></span>${statusPill(x)}</button></li>`).join('')}</ul>`}</div></div>`;
+}
+function statusPill(g) {
+  if (g.status === 'lobby') return '<span class="pill">Nepornit</span>';
+  if (g.status === 'open') return `<span class="pill ok">Runda ${g.round} deschisă</span>`;
+  if (g.status === 'closed') return `<span class="pill">Runda ${g.round} încheiată</span>`;
+  return '<span class="pill">Joc încheiat</span>';
+}
+function countdown(g) { return g.status === 'open' && g.deadline ? ` · <span class="cd" data-dl="${+g.deadline}"></span>` : ''; }
+function statusBanner(g, forTeam) {
+  let t;
+  if (g.status === 'lobby') t = `<b>Jocul nu a început</b><span class="mut">${forTeam ? 'Așteptați semnalul profesorului.' : `${g.numTeams} echipe · ${g.numRounds} runde · buget inițial ${fmt(g.startBudget)} u.m.`}</span>`;
+  else if (g.status === 'open') t = `<b>Runda ${g.round} din ${g.numRounds} este deschisă</b><span class="mut">${forTeam ? 'Trimiteți decizia echipei' : 'Echipele își trimit deciziile'}${countdown(g)}</span>`;
+  else if (g.status === 'closed') t = `<b>Runda ${g.round} s-a încheiat</b><span class="mut">${g.round < g.numRounds ? `Rezultatele sunt publicate. Urmează runda ${g.round + 1}.` : 'A fost ultima rundă.'}</span>`;
+  else t = `<b>Joc încheiat</b><span class="mut">Clasamentul final este în „Rezultate”.</span>`;
+  return `<div class="zone status">${t}</div>`;
+}
+
+/* ---------- grila pieței ---------- */
+function heat(n, max) { if (!n) return ''; const a = 0.14 + 0.66 * Math.min(n, max) / max; return `background:rgba(var(--heat),${a.toFixed(2)});${a > 0.5 ? 'color:#fff;' : ''}`; }
+function gridHTML(cellFn, opts = {}) {
+  let h = `<div class="grid${opts.interactive ? ' int' : ''}${opts.pick ? ' pick' : ''}" role="grid" aria-label="Harta segmentelor de piață"><div class="gh"></div>`;
+  for (let c = 1; c <= 10; c++) h += `<div class="gh">${c}</div>`;
+  for (let r = 0; r < 10; r++) {
+    h += `<div class="gh">${ROWS[r]}</div>`;
+    for (let c = 1; c <= 10; c++) {
+      const id = ROWS[r] + c;
+      if (id === START) { h += '<div class="gc start">START</div>'; continue; }
+      const x = cellFn(id);
+      const tag = opts.interactive ? 'button' : 'div';
+      h += `<${tag} class="gc ${x.cls || ''}" style="${x.style || ''}" ${opts.interactive ? `data-a="cell" data-cell="${id}" aria-label="Segment ${id}"` : ''} title="${id}">${x.html ?? ''}</${tag}>`;
+    }
+  }
+  return h + `</div><div class="axes"><span>← calitate minimă</span><span>calitate înaltă →</span></div>
+  <p class="mut small" style="text-align:center;margin-top:2px">Rândurile A–J: stil/aspect (A = înalt, J = de bază) · coloanele 1–10: calitate</p>`;
+}
+
+/* ---------- ECHIPA ---------- */
+function viewTeam() {
+  const g = S.game, t = S.team;
+  if (!g || !t) return '<p class="mut">Se încarcă…</p>';
+  let body;
+  if (S.tab === 'decizii') body = viewDecisions();
+  else if (S.tab === 'rezultate') body = viewResults(t.team);
+  else if (S.tab === 'harta') body = viewMap(t.team);
+  else if (S.tab === 'pozitii') body = viewPositions(t.team);
+  else body = viewRules();
+  return statusBanner(g, true) + (S.asAdmin ? '<p class="small warn">Introduceți decizia în numele echipei (ca profesor).</p>' : '') + body;
+}
+function viewDecisions() {
+  const g = S.game, t = S.team, d = S.draft;
+  const lr = lastRes();
+  if (g.status === 'finished') return finalCard(t.team);
+  if (g.status !== 'open') {
+    const port = lr && lr.teams[t.team] ? lr.teams[t.team].portfolio : [];
+    const mine = {}; port.forEach((c, i) => (mine[c] = mine[c] || []).push(i + 1));
+    return `<div class="card"><h3>Portofoliul echipei${lr ? ` după runda ${lr.round}` : ''}</h3>
+      <p class="mut">${g.status === 'lobby' ? 'Deciziile se pot introduce după ce profesorul pornește runda 1.' : g.status === 'finished' ? 'Jocul s-a încheiat.' : 'Așteptați pornirea rundei următoare pentru a lua decizii noi.'}</p>
+      ${gridHTML(id => mine[id] ? { cls: 'big', html: `<span class="mine">${mine[id].map(n => `<i>${n}</i>`).join('')}</span>`, style: heat(lr ? lr.map[idx(id)] : 0, 4) } : { html: `<span class="v">${segSales(id)}</span>`, style: heat(lr ? lr.map[idx(id)] : 0, 4) })}
+      ${port.length ? `<ul class="brands">${port.map((c, i) => `<li><span class="bn">${i + 1}</span><span class="mv">Brand ${i + 1} · <b>${c}</b></span><span class="mut small">${lr ? fmt(lr.teams[t.team].brandSales[i]) + ' u.m.' : ''}</span></li>`).join('')}</ul>` : '<p class="mut">Niciun brand lansat încă.</p>'}</div>`;
+  }
+  const prev = prevPortfolio(), budget = startBudget();
+  const cost = portfolioCost(prev, d.portfolio), left = budget - cost;
+  const sub = submitted();
+  const mine = {}; d.portfolio.forEach((c, i) => (mine[c] = mine[c] || []).push(i + 1));
+  const selFrom = d.sel != null ? (prev[d.sel] || null) : null;
+  const grid = gridHTML(id => {
+    const n = lr ? lr.map[idx(id)] : 0;
+    let cls = '';
+    if (d.sel != null && d.portfolio[d.sel] === id) cls += ' selc';
+    if (selFrom === id) cls += ' from';
+    if (mine[id]) return { cls: cls + ' big', style: heat(n, 4), html: `<span class="mine">${mine[id].map(k => `<i>${k}</i>`).join('')}</span>` };
+    return { cls, style: heat(n, 4), html: `<span class="v">${segSales(id)}</span>` };
+  }, { interactive: true, pick: d.sel != null });
+  const items = d.portfolio.map((c, i) => {
+    const isNew = i >= prev.length, from = prev[i];
+    const ch = isNew ? `lansare pe <b>${c}</b>` : from === c ? `rămâne pe <b>${c}</b>` : `<b>${from}</b> → <b>${c}</b>`;
+    const k = isNew ? moveCost(START, c) : moveCost(from, c);
+    return `<li class="${d.sel === i ? 'sel' : ''}"><span class="bn ${isNew ? 'new' : ''}">${i + 1}</span>
+     <span class="mv">Brand ${i + 1}: ${ch}<br><span class="mut small">${k ? 'cost ' + fmt(k) + ' u.m.' : 'fără cost'}</span></span>
+     <span class="acts"><button class="btn ghost sm" data-a="sel" data-i="${i}">${d.sel === i ? 'Renunță' : 'Mută'}</button>${isNew ? `<button class="btn danger sm" data-a="revert" data-i="${i}" aria-label="Elimină brandul ${i + 1}">Elimină</button>` : from !== c ? `<button class="btn danger sm" data-a="revert" data-i="${i}">Anulează</button>` : ''}</span></li>`;
+  }).join('');
+  $('#sticky').innerHTML = `<div class="sticky"><div class="in2"><span class="small">${sub ? `<span class="pill ok">Trimisă la ${hhmm(sub.submittedAt)}</span>` : '<span class="pill bad">Netrimisă</span>'} ${d.dirty ? '<span class="pill">Modificări nesalvate</span>' : ''}</span>
+    <button class="btn" data-a="submit" ${left < 0 || S.busy || (!d.dirty && sub) ? 'disabled' : ''}>${sub ? 'Retrimite decizia' : 'Trimite decizia'}</button></div></div>`;
+  return `${d.conflict ? `<div class="card" style="border-color:#f0a500"><b>Un coleg a trimis între timp o altă variantă.</b><p class="small mut">Puteți încărca varianta trimisă sau continua cu modificările voastre (care o vor înlocui la trimitere).</p><button class="btn ghost sm" data-a="discard">Încarcă varianta trimisă</button></div>` : ''}
+  <div class="meter"><div><small>Buget disponibil</small><b>${fmt(budget)}</b></div><div><small>Costul deciziei</small><b>${fmt(cost)}</b></div><div><small>Rămâne</small><b class="${left < 0 ? 'warn' : ''}">${fmt(left)}</b></div></div>
+  <div class="bar ${left < 0 ? 'over' : ''}" aria-hidden="true"><i style="width:${budget > 0 ? Math.min(100, cost / budget * 100) : (cost ? 100 : 0)}%"></i></div>
+  ${left < 0 ? '<p class="warn small">Costul depășește bugetul disponibil. Renunțați la unele mutări sau lansări.</p>' : ''}
+  <div class="card" style="margin-top:12px">
+   <p class="small mut" style="margin-top:0">${d.sel != null ? `<b>Alegeți segmentul în care mutați Brandul ${d.sel + 1}.</b>` : 'Atingeți un segment pentru a lansa un brand nou sau pentru a muta unul existent acolo.'}</p>
+   ${grid}
+   <div class="legend"><span><span class="sw" style="background:rgba(var(--heat),.3)"></span>branduri în segment (runda trecută)</span><span><span class="sw" style="background:var(--ink)"></span>brandurile voastre</span><span>cifra = vânzările segmentului / rundă</span></div>
+  </div>
+  <div class="card"><div class="row" style="justify-content:space-between"><h3>Portofoliul pentru runda ${g.round}</h3><span class="mut small">${d.portfolio.length} / ${g.maxBrands} branduri</span></div>
+   ${items ? `<ul class="brands">${items}</ul>` : '<p class="mut">Niciun brand încă. Atingeți un segment din hartă pentru a lansa primul brand.</p>'}
+   <p class="small mut">Lansarea costă 200 u.m. pentru fiecare pas de la START (J1); repoziționarea costă 200 u.m. pentru fiecare pas orizontal sau vertical. Brandurile lansate nu pot fi retrase. Dacă echipa nu trimite nimic, portofoliul rămâne neschimbat.</p></div>`;
+}
+function cellSheet(id) {
+  const g = S.game, d = S.draft, lr = lastRes();
+  const prev = prevPortfolio(), budget = startBudget();
+  const base = portfolioCost(prev, d.portfolio);
+  const n = lr ? lr.map[idx(id)] : 0, s = segSales(id);
+  const mineHere = d.portfolio.filter(c => c === id).length;
+  const opts = [];
+  if (d.portfolio.length < g.maxBrands) {
+    const k = moveCost(START, id), ok = base + k <= budget;
+    opts.push(`<button data-a="launch" data-cell="${id}" ${ok ? '' : 'disabled'}><span>Lansează Brand ${d.portfolio.length + 1} aici</span><b>${fmt(k)} u.m.</b></button>`);
+  }
+  d.portfolio.forEach((c, i) => {
+    if (c === id) return;
+    const from = i < prev.length ? prev[i] : START;
+    const k = moveCost(from, id) - moveCost(from, c);
+    const ok = base + k <= budget;
+    opts.push(`<button data-a="move" data-i="${i}" data-cell="${id}" ${ok ? '' : 'disabled'}><span>${i < prev.length ? 'Mută' : 'Lansează'} Brand ${i + 1} aici <span class="mut small">(${i < prev.length ? 'de pe ' + from : 'în loc de ' + c})</span></span><b>${moveCost(from, id) ? fmt(moveCost(from, id)) + ' u.m.' : 'fără cost'}</b></button>`);
+  });
+  const est = s / (n + 1);
+  return `<h3>Segmentul ${id}</h3>
+   <p>Vânzări totale pe rundă: <b>${fmt(s)} u.m.</b> · branduri prezente în runda trecută: <b>${n}</b>${mineHere ? ` · ale voastre acum: <b>${mineHere}</b>` : ''}</p>
+   <p class="mut small">Dacă mai intră un brand și ceilalți rămân, fiecare ar primi aproximativ ${fmt(est)} u.m. (estimare; depinde de deciziile tuturor echipelor în această rundă).</p>
+   <div class="opts">${opts.join('') || '<p class="mut">Nu există acțiuni posibile aici.</p>'}</div>
+   <div class="row end" style="margin-top:12px"><button class="btn ghost" data-m="0">Închide</button></div>`;
+}
+
+/* ---------- REZULTATE / HARTĂ / POZIȚIONĂRI (comune) ---------- */
+function roundPicker() {
+  const R = S.results; if (!R.length) return '';
+  const cur = S.viewRound && resOf(S.viewRound) ? S.viewRound : R[R.length - 1].round;
+  return { cur, html: `<div class="rounds" role="tablist" aria-label="Alege runda">${R.map(r => `<button data-a="vround" data-r="${r.round}" aria-current="${r.round === cur}">După runda ${r.round}</button>`).join('')}</div>` };
+}
+const noResults = () => '<div class="card"><p class="mut">Rezultatele apar aici după ce profesorul închide prima rundă.</p></div>';
+function finalCard(me) {
+  const g = S.game, lr = lastRes(); if (g.status !== 'finished' || !lr) return '';
+  const ids = Object.keys(lr.teams).map(Number).sort((a, b) => lr.teams[a].rank - lr.teams[b].rank || a - b);
+  return `<div class="card"><h2>Clasament final</h2><p class="mut small">După ${lr.round} runde · nota: primele 2 echipe 10, ultimele 2 echipe 6, celelalte 8.</p>
+   <ol class="podium">${ids.map(t => { const x = lr.teams[t]; return `<li style="${t === me ? 'outline:2px solid var(--acc)' : ''}"><span class="rk">${x.rank}.</span><span>Echipa ${t}</span><span class="mv">${fmt(x.budget)} u.m.</span><span class="g">${grade(x.rank, ids.length)}</span></li>`; }).join('')}</ol></div>`;
+}
+function viewResults(me) {
+  const rp = roundPicker(); if (!rp) return finalCard(me) + noResults();
+  const res = resOf(rp.cur), ids = Object.keys(res.teams).map(Number).sort((a, b) => a - b);
+  const maxB = Math.max(...ids.map(t => res.teams[t].portfolio.length), 0);
+  const rows = ids.map(t => { const x = res.teams[t]; return `<tr class="${t === me ? 'me' : ''}"><td>E${t}${x.flag ? ' <span class="warn" title="' + esc(x.flag) + '">*</span>' : ''}</td><td>${fmt(x.sales)}</td><td>${fmt(x.cost)}</td><td>${fmt(x.profit)}</td><td>${fmt(x.budget)}</td><td>${x.rank}</td></tr>`; }).join('');
+  const flags = ids.filter(t => res.teams[t].flag).map(t => `Echipa ${t}: ${esc(res.teams[t].flag)}`);
+  const brandRows = Array.from({ length: maxB }, (_, i) => `<tr><td>Brand ${i + 1}</td>${ids.map(t => { const x = res.teams[t]; return `<td class="${t === me ? 'me' : ''}">${i < x.portfolio.length ? fmt(x.brandSales[i]) : '—'}</td>`; }).join('')}</tr>`).join('');
+  const maxShare = Math.max(...ids.map(t => res.teams[t].share), 0.0001);
+  const n = ids.length, avg = k => ids.reduce((a, t) => a + res.teams[t][k], 0) / n;
+  return finalCard(me) + rp.html + `
+  <div class="card"><h3>Rezultatele rundei ${res.round}</h3>
+   <div class="scroll"><table><thead><tr><th>Echipa</th><th>Vânzări</th><th>Costuri</th><th>Profit</th><th>Buget</th><th>Loc</th></tr></thead><tbody>${rows}</tbody>
+   <tfoot><tr><td class="mut">Media</td><td class="mut">${fmt(avg('sales'))}</td><td class="mut">${fmt(avg('cost'))}</td><td class="mut">${fmt(avg('profit'))}</td><td class="mut">${fmt(avg('budget'))}</td><td></td></tr></tfoot></table></div>
+   ${flags.length ? `<p class="small warn">* ${flags.join(' · ')}</p>` : ''}
+   <p class="small mut">Piața totală în această rundă: ${fmt(res.market)} u.m. „Buget” = bugetul actualizat după rundă; locul în clasament este dat de acesta.</p></div>
+  <div class="card"><h3>Evoluția bugetelor</h3><div class="fig" data-chart="budget" data-me="${me || 0}" data-upto="${res.round}"><svg role="img" aria-label="Evoluția bugetului fiecărei echipe pe runde"></svg></div>
+   <div class="legend">${ids.map(t => `<span><span class="sw" style="background:${teamColor(t)}"></span>E${t}</span>`).join('')}</div></div>
+  <div class="card"><h3>Cote de piață în runda ${res.round}</h3><div class="share">${ids.map(t => `<div><span>Echipa ${t}</span><span class="bar"><i style="width:${res.teams[t].share / maxShare * 100}%;background:${t === me ? 'var(--acc)' : 'rgba(var(--heat),.45)'}"></i></span><span class="mv" style="text-align:right">${pct(res.teams[t].share)}</span></div>`).join('')}</div></div>
+  <div class="card"><h3>Vânzările fiecărui brand în runda ${res.round}</h3>${maxB ? `<div class="scroll"><table><thead><tr><th></th>${ids.map(t => `<th class="${t === me ? 'me' : ''}">E${t}</th>`).join('')}</tr></thead><tbody>${brandRows}</tbody></table></div>` : '<p class="mut">Niciun brand pe piață.</p>'}</div>`;
+}
+function viewMap(me) {
+  const rp = roundPicker(); if (!rp) return noResults();
+  const res = resOf(rp.cur), mm = S.mapMode;
+  const mineSet = me && res.teams[me] ? new Set(res.teams[me].portfolio) : new Set();
+  const max = Math.max(...res.map, 1);
+  const grid = gridHTML(id => {
+    const n = res.map[idx(id)], s = segSales(id);
+    const html = mm === 'count' ? (n || '') : mm === 'sales' ? s : (n ? fmt(s / n) : '');
+    return { cls: (mm === 'count' ? 'big' : '') + (mineSet.has(id) ? ' selc' : ''), style: heat(n, Math.max(max, 3)), html: `<span>${html}</span>` };
+  });
+  const modes = [['count', 'Nr. branduri'], ['perbrand', 'Vânzări / brand'], ['sales', 'Vânzări segment']];
+  return rp.html + `<div class="card"><h3>Numărul de branduri pe fiecare segment după runda ${res.round}</h3>
+   <div class="rounds" style="margin-top:10px">${modes.map(([k, l]) => `<button data-a="mapmode" data-m="${k}" aria-current="${k === mm}">${l}</button>`).join('')}</div>
+   ${grid}<div class="legend"><span><span class="sw" style="background:rgba(var(--heat),.6)"></span>mai multe branduri = nuanță mai închisă</span>${me ? '<span><span class="sw" style="outline:3px solid #f0a500;outline-offset:-2px"></span>segmentele echipei voastre</span>' : ''}</div></div>`;
+}
+function viewPositions(me) {
+  const rp = roundPicker(); if (!rp) return noResults();
+  const res = resOf(rp.cur), ids = Object.keys(res.teams).map(Number).sort((a, b) => a - b);
+  const maxB = Math.max(S.game.maxBrands, 1);
+  const used = Math.max(...ids.map(t => res.teams[t].portfolio.length), 0);
+  const rows = Array.from({ length: Math.max(used, 1) }, (_, i) => `<tr><td>Brand ${i + 1}</td>${ids.map(t => `<td class="${t === me ? 'me' : ''}" style="text-align:center">${res.teams[t].portfolio[i] || ''}</td>`).join('')}</tr>`).join('');
+  return rp.html + `<div class="card"><h3>Poziționările brandurilor după runda ${res.round}</h3>
+   <div class="scroll"><table><thead><tr><th></th>${ids.map(t => `<th class="${t === me ? 'me' : ''}" style="text-align:center">Echipa ${t}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
+   <p class="small mut">Fiecare echipă poate avea maximum ${maxB} branduri.</p></div>`;
+}
+function viewRules() {
+  const costGrid = gridHTML(id => ({ html: `<span>${fmt(moveCost(START, id))}</span>` }));
+  const salesGrid = gridHTML(id => ({ html: `<span>${segSales(id)}</span>`, style: heat(segSales(id), 1800).replace(/color:#fff;/, '') + (segSales(id) >= 960 ? 'color:#fff;' : '') }));
+  const g = S.game;
+  return `<div class="card"><h3>Pe scurt</h3><ul>
+   <li>${g.numTeams} echipe, ${g.numRounds} runde; fiecare echipă are maximum ${g.maxBrands} branduri și pornește cu ${fmt(g.startBudget)} u.m. Scopul: bugetul cel mai mare la final.</li>
+   <li>În fiecare rundă puteți lansa branduri noi sau repoziționa brandurile existente pe oricare din cele 100 de segmente (calitate × stil).</li>
+   <li>Un brand singur pe segment ia toate vânzările segmentului; mai multe branduri împart vânzările în mod egal.</li>
+   <li>Lansare: 200 u.m. pentru fiecare pas (orizontal/vertical) de la START (J1). Repoziționare: 200 u.m. pe pas față de poziția curentă, în orice direcție.</li>
+   <li>Costurile unei runde nu pot depăși bugetul de la începutul rundei. Brandurile lansate nu pot fi retrase.</li>
+   <li>Segmente foarte atractive: A10 „status seekers”, D3 „fashion conscious”, H3 „budget conscious”, I8 „quality focused”.</li>
+   <li>Nota finală: primele 2 echipe 10, ultimele 2 echipe 6, celelalte 8.</li></ul></div>
+  <div class="card"><h3>Vânzările unei runde pe fiecare segment</h3>${salesGrid}</div>
+  <div class="card"><h3>Costul lansării unui brand nou</h3>${costGrid}</div>`;
+}
+
+/* ---------- PROFESOR ---------- */
+function viewAdmin() {
+  const g = S.game; if (!g) return '<p class="mut">Se încarcă…</p>';
+  if (S.atab === 'rezultate') return statusBanner(g) + viewResults(0);
+  if (S.atab === 'harta') return statusBanner(g) + viewMap(0);
+  if (S.atab === 'pozitii') return statusBanner(g) + viewPositions(0);
+  if (S.atab === 'reguli') return viewRules();
+  const teams = S.teams;
+  const subN = teams.filter(t => g.status === 'open' && t.round === g.round && t.submittedAt).length;
+  let main = '', sec = '';
+  const timer = `<label class="f" style="max-width:180px">Cronometru rundă (min, opțional)<input class="in" id="mins" type="number" min="0" max="60" value="${ls.get('pozitionare-min') ?? 7}"></label>`;
+  if (g.status === 'lobby') main = `${timer}<button class="btn" data-a="start">Pornește runda 1</button>`;
+  else if (g.status === 'open') { main = `<span class="pill ${subN === g.numTeams ? 'ok' : ''}">${subN} / ${g.numTeams} echipe au trimis</span><button class="btn" data-a="close" ${S.busy ? 'disabled' : ''}>Închide runda ${g.round} și publică rezultatele</button>`; sec = `<button class="btn ghost sm" data-a="extend">+2 minute</button>`; }
+  else if (g.status === 'closed') {
+    main = g.round < g.numRounds ? `${timer}<button class="btn" data-a="start">Pornește runda ${g.round + 1}</button>` : `<button class="btn" data-a="finish">Încheie jocul și afișează clasamentul final</button>`;
+    sec = `<button class="btn ghost sm" data-a="reopen">Redeschide runda ${g.round}</button>${g.round < g.numRounds ? '<button class="btn danger sm" data-a="finish">Încheie jocul acum</button>' : ''}`;
+  } else sec = `<button class="btn ghost sm" data-a="unfinish">Redeschide jocul</button>`;
+  const lr = lastRes();
+  const trows = teams.map(t => {
+    const isSub = g.status === 'open' && t.round === g.round && t.submittedAt;
+    const r = resOf(g.status === 'open' ? g.round - 1 : g.round);
+    const port = isSub ? t.portfolio : (r && r.teams[t.team] ? r.teams[t.team].portfolio : []);
+    return `<tr><td>Echipa ${t.team}</td><td class="l"><b class="mv">${esc(t.code)}</b></td>
+     <td class="l">${g.status === 'open' ? (isSub ? `<span class="pill ok">trimis ${hhmm(t.submittedAt)}</span>` : '<span class="pill bad">așteptăm</span>') : '—'}</td>
+     <td class="l small">${port.map(esc).join(' ') || '—'}</td><td>${isSub ? fmt(t.cost) : '—'}</td><td>${lr && lr.teams[t.team] ? fmt(lr.teams[t.team].budget) : fmt(g.startBudget)}</td>
+     <td><button class="btn ghost sm" data-a="impersonate" data-code="${esc(t.code)}">Deschide</button></td></tr>`;
+  }).join('');
+  return statusBanner(g) + `
+  <div class="card"><div class="row" style="justify-content:space-between"><h2>${esc(g.name || 'Joc')} <span class="mut small">cod ${esc(S.gid)}</span></h2>${statusPill(g)}</div>
+   <div class="row" style="margin-top:12px;align-items:flex-end">${main}</div>
+   ${sec ? `<div class="row" style="margin-top:10px">${sec}</div>` : ''}
+   ${g.status === 'open' && subN < g.numTeams ? '<p class="small mut">Echipele care nu trimit nimic își păstrează portofoliul din runda anterioară, fără costuri.</p>' : ''}</div>
+  <div class="card"><div class="row" style="justify-content:space-between"><h3>Echipe</h3><span class="row"><button class="btn ghost sm" data-a="codes">Coduri și QR pentru sală</button><button class="btn ghost sm" data-a="csv" ${S.results.length ? '' : 'disabled'}>Exportă rezultatele (CSV)</button>${api.mode === 'demo' && g.status === 'open' ? '<button class="btn ghost sm" data-a="randomfill">Demo: decizii aleatorii</button>' : ''}</span></div>
+   <div class="scroll" style="margin-top:8px"><table><thead><tr><th>Echipa</th><th class="l">Cod</th><th class="l">Runda curentă</th><th class="l">Portofoliu</th><th>Cost</th><th>Buget</th><th></th></tr></thead><tbody>${trows}</tbody></table></div>
+   <p class="small mut">„Deschide” vă arată ecranul echipei; îl puteți folosi pentru a introduce decizia în locul unei echipe fără telefon.</p></div>`;
+}
+
+/* ---------- grafic buget ---------- */
+function drawCharts() {
+  document.querySelectorAll('.fig[data-chart=budget]').forEach(fig => {
+    const svg = fig.querySelector('svg'), me = +fig.dataset.me, upto = +fig.dataset.upto;
+    const R = S.results.filter(r => r.round <= upto); if (!R.length) return;
+    const ids = Object.keys(R[0].teams).map(Number).sort((a, b) => a - b);
+    const draw = () => {
+      const W = fig.clientWidth, H = fig.clientHeight; if (!W) return;
+      const L = 52, Rm = 14, T = 12, B = 28, xs = R.length;
+      const series = ids.map(t => [S.game.startBudget, ...R.map(r => r.teams[t] ? r.teams[t].budget : 0)]);
+      let max = Math.max(...series.flat(), 1);
+      const stepY = Math.pow(10, Math.floor(Math.log10(max))); max = Math.ceil(max / stepY * 2) * stepY / 2;
+      const x = i => L + (W - L - Rm) * i / xs, y = v => T + (H - T - B) * (1 - v / max);
+      let s = '';
+      for (let k = 0; k <= 4; k++) { const v = max * k / 4; s += `<line x1="${L}" x2="${W - Rm}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="12" fill="var(--mut)">${fmt(v)}</text>`; }
+      for (let i = 0; i <= xs; i++) s += `<text x="${x(i)}" y="${H - 8}" text-anchor="middle" font-size="12" fill="var(--mut)">${i === 0 ? 'Start' : (W < 420 ? i : 'R' + i)}</text>`;
+      const order = ids.slice().sort((a, b) => (a === me) - (b === me));
+      order.forEach(t => { const v = series[ids.indexOf(t)]; s += `<polyline fill="none" stroke="${teamColor(t)}" stroke-width="${t === me ? 3.5 : me ? 1.5 : 2}" stroke-opacity="${!me || t === me ? 1 : .45}" stroke-linejoin="round" points="${v.map((q, i) => x(i).toFixed(1) + ',' + y(q).toFixed(1)).join(' ')}"/>`; });
+      svg.innerHTML = s;
+    };
+    draw();
+    const ro = new ResizeObserver(draw); ro.observe(fig); roList.push(ro);
+  });
+}
+function tickCountdown() {
+  document.querySelectorAll('.cd[data-dl]').forEach(el => {
+    const ms = +el.dataset.dl - Date.now();
+    if (ms <= 0) { el.textContent = 'timpul a expirat'; el.classList.add('warn'); return; }
+    const m = Math.floor(ms / 60000), s = Math.floor(ms / 1000) % 60;
+    el.textContent = `mai sunt ${m}:${String(s).padStart(2, '0')}`;
+  });
+}
+setInterval(tickCountdown, 1000);
+function afterRender() { drawCharts(); tickCountdown(); }
+
+/* =====================================================================
+   DIALOGURI
+   ===================================================================== */
+let modalCb = null;
+function openModal(html, { sheet = false, wide = false } = {}, cb = null) {
+  const m = $('#modal'); modalCb = cb;
+  m.className = 'modal' + (sheet ? ' sheet' : ''); m.hidden = false;
+  m.innerHTML = `<div class="mbox${wide ? ' wide' : ''}" role="dialog" aria-modal="true">${html}</div>`;
+  const f = m.querySelector('button:not([disabled])'); if (f) f.focus({ preventScroll: true });
+}
+function closeModal(v) { const m = $('#modal'); m.hidden = true; m.innerHTML = ''; const cb = modalCb; modalCb = null; if (cb) cb(v); }
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') return closeModal(false); const b = e.target.closest('[data-m]'); if (b && b.closest('.mbox') && !b.dataset.a) closeModal(b.dataset.m === '1'); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#modal').hidden) closeModal(false); });
+const confirmBox = (title, text, ok = 'Continuă') => new Promise(res => openModal(`<h3>${title}</h3><p>${text}</p><div class="row end" style="margin-top:14px"><button class="btn ghost" data-m="0">Renunță</button><button class="btn" data-m="1">${ok}</button></div>`, {}, res));
+
+let qrLib = null;
+function loadQR() {
+  if (qrLib) return qrLib;
+  return qrLib = new Promise(res => { const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'; s.onload = () => res(window.qrcode || null); s.onerror = () => res(null); document.head.appendChild(s); });
+}
+const teamLink = code => `${location.origin}${location.pathname}?g=${encodeURIComponent(S.gid)}&t=${encodeURIComponent(code)}`;
+async function showCodes() {
+  const q = await loadQR();
+  const realLinks = api.mode === 'firebase' && /^https?:/.test(location.protocol);
+  const cards = S.teams.map(t => {
+    let svg = '';
+    if (q && realLinks) { try { const qr = q(0, 'M'); qr.addData(teamLink(t.code)); qr.make(); svg = qr.createSvgTag(4, 2); } catch {} }
+    return `<div class="qr"><h3>Echipa ${t.team}</h3>${svg}<div class="mut small">cod joc ${esc(S.gid)}</div><div class="code">${esc(t.code)}</div>${realLinks ? `<button class="btn ghost sm" data-a="copylink" data-code="${esc(t.code)}">Copiază linkul</button>` : ''}</div>`;
+  }).join('');
+  openModal(`<div class="row" style="justify-content:space-between"><h2>Coduri de acces · joc ${esc(S.gid)}</h2><button class="btn ghost" data-m="0">Închide</button></div>
+   <p class="mut">${realLinks ? 'Fiecare echipă scanează codul QR al ei (sau intră pe pagina aplicației și introduce codul jocului și codul echipei). Pot intra mai mulți membri ai aceleiași echipe, de pe telefoane diferite.' : 'În modul demonstrativ nu există linkuri reale; folosiți selectorul de rol din bara galbenă.'}</p>
+   <div class="qrs">${cards}</div>`, { wide: true });
+}
+function csvExport() {
+  const rows = [['Runda', 'Echipa', 'Portofoliu', 'Vanzari', 'Costuri', 'Profit', 'Buget actualizat', 'Loc', 'Cota de piata']];
+  S.results.forEach(r => Object.keys(r.teams).map(Number).sort((a, b) => a - b).forEach(t => { const x = r.teams[t]; rows.push([r.round, t, x.portfolio.join(' '), Math.round(x.sales), x.cost, Math.round(x.profit), Math.round(x.budget), x.rank, (x.share * 100).toFixed(1)]); }));
+  const csv = '﻿' + rows.map(r => r.map(v => /[",;\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v).join(',')).join('\n');
+  try {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = `rezultate-${S.gid}.csv`; document.body.appendChild(a); a.click(); a.remove();
+  } catch {}
+  navigator.clipboard && navigator.clipboard.writeText(csv.slice(1)).then(() => toast('Rezultatele au fost și copiate în clipboard'), () => {});
+}
+
+/* =====================================================================
+   ACȚIUNI
+   ===================================================================== */
+function setDraft(p) { S.draft.portfolio = p; S.draft.dirty = true; S.draft.sel = null; render(); }
+function randomDecision(prev, budget, maxB) {
+  const all = []; for (const r of ROWS) for (let c = 1; c <= 10; c++) if (r + c !== START) all.push(r + c);
+  const pick = () => all[Math.floor(Math.random() * all.length)];
+  const p = prev.slice();
+  for (let k = 0; k < 30; k++) {
+    const q = p.slice();
+    if (q.length < maxB && Math.random() < 0.6) q.push(pick()); else if (q.length) q[Math.floor(Math.random() * q.length)] = pick();
+    if (portfolioCost(prev, q) <= budget) p.splice(0, p.length, ...q);
+    if (Math.random() < 0.25) break;
+  }
+  return p;
+}
+async function act(a, el) {
+  const ds = el.dataset, g = S.game;
+  try {
+    switch (a) {
+      case 'tab': if (S.role === 'team') S.tab = ds.tab; else S.atab = ds.tab; render(); scrollTo(0, 0); break;
+      case 'vround': S.viewRound = +ds.r; render(); break;
+      case 'mapmode': S.mapMode = ds.m; render(); break;
+      case 'cell': {
+        if (S.draft.sel != null) { const p = S.draft.portfolio.slice(); const i = S.draft.sel; p[i] = ds.cell; const prev = prevPortfolio(); if (portfolioCost(prev, p) > startBudget()) { toast('Mutarea depășește bugetul disponibil'); return; } setDraft(p); toast(`Brand ${i + 1} → ${ds.cell}`); }
+        else openModal(cellSheet(ds.cell), { sheet: true });
+        break;
+      }
+      case 'launch': closeModal(); setDraft([...S.draft.portfolio, ds.cell]); toast(`Brand ${S.draft.portfolio.length} lansat pe ${ds.cell}`); break;
+      case 'move': { closeModal(); const p = S.draft.portfolio.slice(); p[+ds.i] = ds.cell; setDraft(p); break; }
+      case 'sel': S.draft.sel = S.draft.sel === +ds.i ? null : +ds.i; render(); if (S.draft.sel != null) document.querySelector('.grid')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); break;
+      case 'revert': { const i = +ds.i, prev = prevPortfolio(), p = S.draft.portfolio.slice(); if (i < prev.length) p[i] = prev[i]; else p.splice(i, 1); setDraft(p); break; }
+      case 'discard': S.draft.key = ''; S.draft.dirty = false; syncDraft(); render(); break;
+      case 'submit': {
+        const prev = prevPortfolio(), p = S.draft.portfolio, err = checkPortfolio(prev, p, g.maxBrands), cost = portfolioCost(prev, p);
+        if (err) return toast(err);
+        if (cost > startBudget()) return toast('Costul depășește bugetul');
+        S.busy = true; render();
+        await api.saveTeam(S.gid, S.code, { portfolio: p.slice(), round: g.round, submittedAt: Date.now(), cost });
+        S.draft.dirty = false; S.draft.conflict = false; S.busy = false; toast('Decizia a fost trimisă. O mai puteți modifica până la închiderea rundei.'); render();
+        break;
+      }
+      case 'exit': if (await confirmBox('Ieșiți din echipă?', 'Va trebui să introduceți din nou codurile pentru a reveni.', 'Ieșire')) leave(''); break;
+      case 'back': leave(); break;
+      case 'admin': S.role = 'admin'; S.gid = ls.get('pozitionare-admin-gid'); subscribe(); break;
+      case 'home': S.role = 'home'; S.gid = null; subscribe(); break;
+      case 'logout': await api.logout(); S.role = 'home'; S.gid = null; subscribe(); break;
+      case 'games': S.gid = null; ls.del('pozitionare-admin-gid'); S.atab = 'control'; S.viewRound = null; subscribe(); break;
+      case 'opengame': S.gid = ds.gid; ls.set('pozitionare-admin-gid', S.gid); S.atab = 'control'; S.viewRound = null; subscribe(); break;
+      case 'impersonate': S.role = 'team'; S.asAdmin = true; S.code = ds.code; S.tab = 'decizii'; S.draft = { key: '' }; subscribe(); break;
+      case 'start': {
+        const mins = Math.max(0, +($('#mins') && $('#mins').value) || 0); ls.set('pozitionare-min', mins);
+        await api.updateGame(S.gid, { status: 'open', round: g.round + 1, deadline: mins ? Date.now() + mins * 60000 : null });
+        toast(`Runda ${g.round + 1} a început`); break;
+      }
+      case 'extend': await api.updateGame(S.gid, { deadline: Math.max(+g.deadline || Date.now(), Date.now()) + 120000 }); break;
+      case 'close': {
+        const subd = S.teams.filter(t => t.round === g.round && t.submittedAt);
+        if (subd.length < g.numTeams && !(await confirmBox(`Închideți runda ${g.round}?`, `Doar ${subd.length} din ${g.numTeams} echipe au trimis decizia. Celelalte își păstrează portofoliul anterior.`, 'Închide runda'))) return;
+        S.busy = true; render();
+        const dec = {}; subd.forEach(t => { dec[t.team] = t.portfolio; });
+        const res = computeRound(g, resOf(g.round - 1), dec);
+        if (res.round !== g.round) throw new Error('Rezultatele rundelor anterioare lipsesc');
+        await api.closeRound(S.gid, res, { status: 'closed', deadline: null });
+        S.busy = false; S.viewRound = null; toast(`Rezultatele rundei ${g.round} au fost publicate`); break;
+      }
+      case 'reopen': if (await confirmBox(`Redeschideți runda ${g.round}?`, 'Rezultatele publicate pentru această rundă vor fi șterse, iar echipele își pot modifica decizia. Apoi închideți din nou runda.', 'Redeschide')) await api.reopenRound(S.gid, g.round, { status: 'open', deadline: null }); break;
+      case 'finish': if (await confirmBox('Încheiați jocul?', 'Echipele vor vedea clasamentul final și notele.', 'Încheie jocul')) await api.updateGame(S.gid, { status: 'finished', deadline: null }); break;
+      case 'unfinish': await api.updateGame(S.gid, { status: 'closed' }); break;
+      case 'codes': showCodes(); break;
+      case 'copylink': try { await navigator.clipboard.writeText(teamLink(ds.code)); toast('Link copiat'); } catch { toast(teamLink(ds.code), 6000); } break;
+      case 'csv': csvExport(); break;
+      case 'randomfill': {
+        const prevR = resOf(g.round - 1);
+        for (const t of S.teams) {
+          const pt = prevR && prevR.teams[t.team], prev = pt ? pt.portfolio : [], bud = pt ? pt.budget : g.startBudget;
+          const p = randomDecision(prev, bud, g.maxBrands);
+          await api.saveTeam(S.gid, t.code, { portfolio: p, round: g.round, submittedAt: Date.now(), cost: portfolioCost(prev, p) });
+        }
+        toast('Decizii aleatorii trimise pentru toate echipele'); break;
+      }
+      case 'demoreset': if (await confirmBox('Resetați demonstrația?', 'Toate jocurile demonstrative din acest browser vor fi șterse.', 'Resetează')) { api.reset(); S.role = 'home'; S.gid = null; S.code = null; subscribe(); } break;
+    }
+  } catch (e) { S.busy = false; console.error(e); toast('Eroare: ' + (e.code || e.message || e), 5000); render(); }
+}
+document.addEventListener('click', e => { const el = e.target.closest('[data-a]'); if (el && !el.disabled) { e.preventDefault(); act(el.dataset.a, el); } });
+document.addEventListener('change', e => {
+  if (e.target.id !== 'demorole') return;
+  const v = e.target.value;
+  if (!v) { S.role = 'home'; S.code = null; S.asAdmin = false; }
+  else if (v === 'admin') { S.role = 'admin'; S.asAdmin = false; S.code = null; S.gid = S.gid || ls.get('pozitionare-admin-gid'); }
+  else { const [c, gid] = v.slice(2).split('|'); S.role = 'team'; S.asAdmin = false; S.code = c; S.gid = gid; S.tab = 'decizii'; S.draft = { key: '' }; }
+  S.viewRound = null; subscribe();
+});
+document.addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target;
+  if (f.id === 'joinform') {
+    const gid = $('#jg').value.trim().toUpperCase(), code = $('#jt').value.trim().toUpperCase();
+    if (!gid || !code) return;
+    S.joinErr = ''; S.role = 'team'; S.gid = gid; S.code = code; S.asAdmin = false; S.tab = 'decizii'; S.draft = { key: '' };
+    ls.set('pozitionare-sesiune', { gid, code }); $('#jg').blur(); $('#jt').blur(); subscribe();
+  } else if (f.id === 'loginform') {
+    S.busy = true; S.loginErr = '';
+    try { await api.login($('#le').value.trim(), $('#lp').value); } catch (er) { S.loginErr = 'Autentificare eșuată: ' + (er.code || er.message); }
+    S.busy = false; document.activeElement && document.activeElement.blur(); render();
+  } else if (f.id === 'newgame') {
+    const num = (id, lo, hi, d) => Math.min(hi, Math.max(lo, Math.round(+$(id).value || d)));
+    const cfg = { name: $('#ng_name').value.trim().slice(0, 60) || 'Joc', numTeams: num('#ng_t', 2, 20, 8), numRounds: num('#ng_r', 1, 12, 6), maxBrands: num('#ng_b', 1, 20, 10), startBudget: num('#ng_bud', 0, 1e7, 5000) };
+    S.busy = true; document.activeElement && document.activeElement.blur(); render();
+    try { const gid = await api.createGame(cfg); S.busy = false; S.gid = gid; ls.set('pozitionare-admin-gid', gid); S.atab = 'control'; subscribe(); toast('Jocul ' + gid + ' a fost creat'); }
+    catch (er) { S.busy = false; toast('Eroare: ' + (er.code || er.message), 5000); render(); }
+  }
+});
+
+/* =====================================================================
+   PORNIRE
+   ===================================================================== */
+(async () => {
+  try { api = FIREBASE_CONFIG ? await makeFirebase(FIREBASE_CONFIG) : makeDemo(); }
+  catch (e) { $('#app').innerHTML = `<div class="card"><h3>Nu s-a putut încărca Firebase</h3><p class="mut">${esc(e.message)}</p></div>`; return; }
+  let q = null; try { q = new URLSearchParams(location.search); } catch {}
+  const wantAdmin = (q && q.has('admin')) || location.hash === '#admin';
+  if (q && q.get('g') && q.get('t')) {
+    S.role = 'team'; S.gid = q.get('g').toUpperCase(); S.code = q.get('t').toUpperCase();
+    ls.set('pozitionare-sesiune', { gid: S.gid, code: S.code });
+    try { history.replaceState(null, '', location.pathname); } catch {}
+  } else if (wantAdmin) { S.role = 'admin'; S.gid = ls.get('pozitionare-admin-gid'); }
+  else { const s = ls.get('pozitionare-sesiune'); if (s && s.gid && s.code && api.mode === 'firebase') { S.role = 'team'; S.gid = s.gid; S.code = s.code; } }
+  if (api.mode === 'demo') {
+    // pregătește un joc demonstrativ ca pagina să nu fie goală la prima deschidere
+    let first = true;
+    api.onGames(list => {
+      S.games = list;
+      if (first && !list.length) { first = false; api.createGame({ name: 'Seminar demonstrativ', numTeams: 8, numRounds: 6, maxBrands: 10, startBudget: 5000 }); return; }
+      first = false; renderChrome();
+    });
+  }
+  let firstAuth = true;
+  api.onAuth(u => { S.user = u; if (firstAuth || S.role === 'admin') { firstAuth = false; subscribe(); } });
+})();
+}
+</script>
+</body>
+</html>
