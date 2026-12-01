@@ -15,10 +15,12 @@
    PICTURE: the 10×10 market grid coloured by segment sales
    COLOUR and TYPE: FSEGA navy #0a4066 + orange #e6772a on white; Montserrat (logo-like heavy sans) + Inter
    LAYOUT: white letterhead with the logo, one narrow column on phones, main action sticky at the bottom */
-:root{--bg:#f6f8fb;--ink:#0d1b2a;--mut:#56657a;--line:#dbe2ec;--zone:#eaf0f7;--card:#fff;--acc:#0a4066;--accInk:#0a4066;--or:#e6772a;--orInk:#b8561a;--orSoft:rgba(230,119,42,.13);--ok:#0d7f57;--bad:#b3261e;--cellInk:#1d1d1b;color-scheme:light}
+:root{--s1:#f8696b;--s2:#ffeb84;--s3:#63be7b;--sel:#e6772a;--bg:#f6f8fb;--ink:#0d1b2a;--mut:#56657a;--line:#dbe2ec;--zone:#eaf0f7;--card:#fff;--acc:#0a4066;--accInk:#0a4066;--or:#e6772a;--orInk:#b8561a;--orSoft:rgba(230,119,42,.13);--ok:#0d7f57;--bad:#b3261e;--cellInk:#1d1d1b;color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#08131f;--ink:#e6edf5;--acc:#1f5f93;--mut:#98a8bb;--line:#22344a;--zone:#11233a;--card:#0d1c2e;--accInk:#8cc0ec;--orInk:#f29a55;--orSoft:rgba(230,119,42,.2);--ok:#3fd29b;--bad:#ff8a80;color-scheme:dark}}
 :root[data-theme=dark]{--bg:#08131f;--ink:#e6edf5;--acc:#1f5f93;--mut:#98a8bb;--line:#22344a;--zone:#11233a;--card:#0d1c2e;--accInk:#8cc0ec;--orInk:#f29a55;--orSoft:rgba(230,119,42,.2);--ok:#3fd29b;--bad:#ff8a80;color-scheme:dark}
 [hidden]{display:none!important}
+:root.cvd{--s1:#f09646;--s2:#f7eacc;--s3:#5c9ad4;--sel:#111}
+@media (prefers-color-scheme:dark){:root.cvd:not([data-theme=light]){--sel:#fff}}:root.cvd[data-theme=dark]{--sel:#fff}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
@@ -60,25 +62,32 @@ label.f{display:grid;gap:4px;font-size:14px;color:var(--mut)}
 input.in,select.in{font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);min-height:44px;width:100%}
 .fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin:10px 0 14px}
 /* market grid */
-.grid{display:grid;grid-template-columns:22px repeat(10,minmax(0,1fr));gap:2px;max-width:560px;margin:0 auto}
-.gh{font-size:12px;color:var(--mut);display:flex;align-items:center;justify-content:center;font-weight:600}
-.gc{aspect-ratio:1;border:1px solid rgba(0,0,0,.06);border-radius:5px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:clamp(9px,2.5vw,13px);font-variant-numeric:tabular-nums;padding:0;background:var(--card);position:relative;line-height:1.05}
+.grid{display:grid;grid-template-columns:20px repeat(10,minmax(0,1fr));gap:3px;max-width:600px;margin:0 auto}
+.gh{font-size:13px;color:var(--mut);display:flex;align-items:center;justify-content:center;font-weight:600}
+.gc{aspect-ratio:1;border:0;border-radius:7px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:clamp(11px,3.2vw,15px);font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:-.01em;padding:0;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);position:relative;line-height:1}
+.gc.sc{box-shadow:none;color:var(--cellInk)}
 .int .gc{cursor:pointer}
-.gc.start{font-size:8px;color:var(--mut);background:var(--zone);letter-spacing:0}
-.gc .v{opacity:.85}
-.gc.sc{color:var(--cellInk)}
-.gc .cnt{position:absolute;top:1px;right:1px;min-width:13px;height:13px;border-radius:7px;background:#0a4066;color:#fff;font-size:9px;font-weight:600;display:flex;align-items:center;justify-content:center;padding:0 3px;line-height:1}
-.gc .mine{display:flex;flex-wrap:wrap;justify-content:center;gap:1px}
-.gc .mine i{font-style:normal;background:#0a4066;color:#fff;box-shadow:0 0 0 1.5px #fff;border-radius:999px;min-width:15px;height:15px;font-size:10px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;padding:0 3px}
-.gc.selc{outline:3px solid var(--or);outline-offset:-1px;z-index:1}
-.gc.from{box-shadow:inset 0 0 0 2px var(--or)}
-.gc.big{font-size:clamp(11px,3vw,16px);font-weight:600}
+.int .gc:active{transform:scale(.94)}
+.gc.start{font-size:clamp(7px,1.9vw,10px);color:var(--mut);background:var(--zone);box-shadow:none;font-weight:600}
+.gc .v.w4{font-size:.8em;letter-spacing:-.03em}
+.gc .dots{position:absolute;left:0;right:0;bottom:clamp(2px,.8vw,5px);display:flex;justify-content:center;gap:2px}
+.gc .dots i{width:clamp(4px,1.1vw,6px);aspect-ratio:1;border-radius:50%;background:#0a4066}
+.gc .dots b{font-size:8px;line-height:6px;color:#0a4066}
+.gc.hd .v,.gc.hd .mine{transform:translateY(-3px)}
+.gc .mine{display:flex;flex-wrap:wrap;justify-content:center;gap:2px}
+.gc .mine i{font-style:normal;background:#0a4066;color:#fff;box-shadow:0 0 0 1.5px rgba(255,255,255,.9);border-radius:999px;min-width:clamp(16px,4.4vw,22px);height:clamp(16px,4.4vw,22px);font-size:clamp(10px,2.8vw,13px);font-weight:700;display:inline-flex;align-items:center;justify-content:center;padding:0 3px}
+.gc.selc{outline:3px solid var(--sel);outline-offset:-1px;z-index:1}
+.gc.from{box-shadow:inset 0 0 0 3px var(--sel)}
+.gc.big{font-size:clamp(13px,3.8vw,18px);font-weight:700}
 .grid.pick .gc:not(.start){border-style:dashed}
 .axes{display:flex;justify-content:space-between;max-width:560px;margin:4px auto 0;padding-left:24px;font-size:13px;color:var(--mut)}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);justify-content:center;margin-top:8px}
 .legend span{display:inline-flex;align-items:center;gap:5px}
-.scalebar{display:inline-block;width:70px;height:12px;border-radius:3px;background:linear-gradient(90deg,#f8696b,#ffeb84,#63be7b)}.scalebar.rev{background:linear-gradient(90deg,#63be7b,#ffeb84,#f8696b)}
-.cntdemo{display:inline-flex;min-width:15px;height:15px;border-radius:8px;background:#0a4066;color:#fff;font-size:10px;font-weight:600;align-items:center;justify-content:center}
+.scalebar{display:inline-block;flex:none;width:70px;height:12px;border-radius:3px;background:linear-gradient(90deg,var(--s1),var(--s2),var(--s3))}.scalebar.rev{background:linear-gradient(90deg,var(--s3),var(--s2),var(--s1))}
+.cntdemo{display:inline-flex;min-width:18px;height:18px;border-radius:9px;background:#0a4066;color:#fff;font-size:11px;font-weight:700;align-items:center;justify-content:center;flex:none}
+.dotdemo{display:inline-flex;gap:2px;flex:none}.dotdemo i{width:6px;height:6px;border-radius:50%;background:#0a4066}
+.legend{line-height:1.35}
+.cvdbtn[aria-pressed=true]{background:#0a4066!important;color:#fff!important;border-color:#0a4066!important}
 .sw{width:14px;height:14px;border-radius:3px;display:inline-block;border:1px solid var(--line)}
 /* budget meter */
 .meter{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
@@ -145,7 +154,7 @@ td.l,th.l{text-align:left}
 .okc{color:var(--ok)}
 .gl{list-style:none;padding:0;margin:0;display:grid;gap:8px}
 .gl button{width:100%;display:flex;justify-content:space-between;gap:10px;align-items:center;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:12px 14px;min-height:52px;cursor:pointer;text-align:left}
-@media(max-width:600px){table{font-size:13px}th,td{padding:6px 6px}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 6px}main{padding-left:10px;padding-right:10px}.card{padding:14px 10px}.grid{grid-template-columns:15px repeat(10,minmax(0,1fr));gap:2.5px}.gh{font-size:11px}.legend{gap:8px 14px}}
 @media (prefers-reduced-motion:reduce){.toast{transition:none}}
 </style>
 </head>
@@ -464,7 +473,7 @@ function viewHome() {
   const s = ls.get('pozitionare-sesiune');
   return `<section class="hero"><div><p class="kick">Branding · FSEGA, Universitatea Babeș-Bolyai</p><h2>Joc de simulare a poziționării pe piață a brandurilor</h2>
   <p class="lead">Fiecare echipă își introduce deciziile de pe telefon. Rezultatele, harta concurenței și poziționările apar automat după închiderea fiecărei runde.</p></div>
-  <div class="gridwrap" aria-hidden="true">${gridHTML(id => ({ cls: 'sc', html: `<span class="v">${segSales(id)}</span>`, style: salesBg(id) }), { bare: true })}<div class="legend"><span><span class="scalebar"></span>vânzările unei runde pe fiecare segment</span></div></div></section>
+  <div class="gridwrap">${gridHTML(id => ({ cls: 'sc', html: num(segSales(id)), style: salesBg(id) }), { bare: true })}<div class="legend"><span><span class="scalebar"></span>vânzările unei runde pe fiecare segment</span>${cvdBtn()}</div></div></section>
   ${api.mode === 'demo' ? `<div class="zone small"><b>Cum încercați demonstrația:</b> alegeți „Profesor” din bara de sus și porniți runda 1; apoi alegeți „Echipa 1”, atingeți câteva segmente din hartă și trimiteți decizia. Înapoi la „Profesor”, butonul „Demo: decizii aleatorii” completează restul echipelor, iar „Închide runda” publică rezultatele.</div>` : ''}
   <div class="two">
    <form class="card" id="joinform"><h3>Intră în echipă</h3>
@@ -513,12 +522,17 @@ function statusBanner(g, forTeam) {
 
 /* ---------- grila pieței ---------- */
 /* Scala în trei culori din Excel: roșu (minim) → galben (percentila 50) → verde (maxim) */
-const XL_R = [248, 105, 107], XL_Y = [255, 235, 132], XL_G = [99, 190, 123];
+const PAL_STD = [[248, 105, 107], [255, 235, 132], [99, 190, 123]];   // roșu – galben – verde (Excel)
+const PAL_CVD = [[240, 150, 70], [247, 234, 204], [92, 154, 212]];   // portocaliu – crem – albastru (axa albastru–galben rămâne vizibilă la daltonism)
+let CVD = !!ls.get('pozitionare-cvd');
+function applyCVD() { document.documentElement.classList.toggle('cvd', CVD); }
+applyCVD();
 function median(a) { const b = a.slice().sort((x, y) => x - y), m = (b.length - 1) / 2; return (b[Math.floor(m)] + b[Math.ceil(m)]) / 2; }
 function scale3(v, min, mid, max, reverse) {
-  const lo = reverse ? XL_G : XL_R, hi = reverse ? XL_R : XL_G;
+  const [R, Y, G] = CVD ? PAL_CVD : PAL_STD;
+  const lo = reverse ? G : R, hi = reverse ? R : G;
   let a, b, t;
-  if (v <= mid) { a = lo; b = XL_Y; t = mid > min ? (v - min) / (mid - min) : 1; } else { a = XL_Y; b = hi; t = max > mid ? (v - mid) / (max - mid) : 1; }
+  if (v <= mid) { a = lo; b = Y; t = mid > min ? (v - min) / (mid - min) : 1; } else { a = Y; b = hi; t = max > mid ? (v - mid) / (max - mid) : 1; }
   t = Math.max(0, Math.min(1, t));
   return `background:rgb(${a.map((x, i) => Math.round(x + (b[i] - x) * t)).join(',')});`;
 }
@@ -528,7 +542,8 @@ const SALES_A = [Math.min(...SALES_V), median(SALES_V), Math.max(...SALES_V)], C
 const salesBg = c => scale3(segSales(c), ...SALES_A, false);
 const costBg = c => scale3(moveCost(START, c), ...COST_A, true);
 function crowdBg(n, max) { return n ? scale3(n, 1, (1 + Math.max(max, 3)) / 2, Math.max(max, 3), true) : ''; }
-const cnt = n => n ? `<s class="cnt" style="text-decoration:none">${n}</s>` : '';
+const dots = n => !n ? '' : `<span class="dots" aria-label="${n} branduri">${n <= 4 ? '<i></i>'.repeat(n) : '<i></i><i></i><i></i><b>+' + (n - 3) + '</b>'}</span>`;
+const num = v => `<span class="v${v >= 1000 ? ' w4' : ''}">${v}</span>`;
 function gridHTML(cellFn, opts = {}) {
   let h = `<div class="grid${opts.interactive ? ' int' : ''}${opts.pick ? ' pick' : ''}" role="grid" aria-label="Harta segmentelor de piață"><div class="gh"></div>`;
   for (let c = 1; c <= 10; c++) h += `<div class="gh">${c}</div>`;
@@ -568,7 +583,7 @@ function viewDecisions() {
     const mine = {}; port.forEach((c, i) => (mine[c] = mine[c] || []).push(i + 1));
     return `<div class="card"><h3>Portofoliul echipei${lr ? ` după runda ${lr.round}` : ''}</h3>
       <p class="mut">${g.status === 'lobby' ? 'Deciziile se pot introduce după ce profesorul pornește runda 1.' : g.status === 'finished' ? 'Jocul s-a încheiat.' : 'Așteptați pornirea rundei următoare pentru a lua decizii noi.'}</p>
-      ${gridHTML(id => mine[id] ? { cls: 'sc big', html: `<span class="mine">${mine[id].map(n => `<i>${n}</i>`).join('')}</span>`, style: salesBg(id) } : { cls: 'sc', html: `<span class="v">${segSales(id)}</span>${cnt(lr ? lr.map[idx(id)] : 0)}`, style: salesBg(id) })}
+      ${gridHTML(id => { const n = lr ? lr.map[idx(id)] : 0, h = n ? ' hd' : ''; return mine[id] ? { cls: 'sc big' + h, html: `<span class="mine">${mine[id].map(k => `<i>${k}</i>`).join('')}</span>${dots(n)}`, style: salesBg(id) } : { cls: 'sc' + h, html: num(segSales(id)) + dots(n), style: salesBg(id) }; })}
       ${gridLegend(!!lr)}
       ${port.length ? `<ul class="brands">${port.map((c, i) => `<li><span class="bn">${i + 1}</span><span class="mv">Brand ${i + 1} · <b>${c}</b></span><span class="mut small">${lr ? fmt(lr.teams[t.team].brandSales[i]) + ' u.m.' : ''}</span></li>`).join('')}</ul>` : '<p class="mut">Niciun brand lansat încă.</p>'}</div>`;
   }
@@ -582,8 +597,9 @@ function viewDecisions() {
     let cls = '';
     if (d.sel != null && d.portfolio[d.sel] === id) cls += ' selc';
     if (selFrom === id) cls += ' from';
-    if (mine[id]) return { cls: cls + ' sc big', style: salesBg(id), html: `<span class="mine">${mine[id].map(k => `<i>${k}</i>`).join('')}</span>${cnt(n)}` };
-    return { cls: cls + ' sc', style: salesBg(id), html: `<span class="v">${segSales(id)}</span>${cnt(n)}` };
+    if (n) cls += ' hd';
+    if (mine[id]) return { cls: cls + ' sc big', style: salesBg(id), html: `<span class="mine">${mine[id].map(k => `<i>${k}</i>`).join('')}</span>${dots(n)}` };
+    return { cls: cls + ' sc', style: salesBg(id), html: num(segSales(id)) + dots(n) };
   }, { interactive: true, pick: d.sel != null });
   const items = d.portfolio.map((c, i) => {
     const isNew = i >= prev.length, from = prev[i];
@@ -645,7 +661,7 @@ function finalCard(me) {
   const g = S.game, lr = lastRes(); if (g.status !== 'finished' || !lr) return '';
   const ids = Object.keys(lr.teams).map(Number).sort((a, b) => lr.teams[a].rank - lr.teams[b].rank || a - b);
   return `<div class="card"><h2>Clasament final</h2><p class="mut small">După ${lr.round} runde · nota: primele 2 echipe 10, ultimele 2 echipe 6, celelalte 8.</p>
-   <ol class="podium">${ids.map(t => { const x = lr.teams[t]; return `<li style="${t === me ? 'outline:2px solid var(--or)' : ''}"><span class="rk">${x.rank}.</span><span>Echipa ${t}</span><span class="mv">${fmt(x.budget)} u.m.</span><span class="g" style="${scale3(grade(x.rank, ids.length), 6, 8, 10, false)}">${grade(x.rank, ids.length)}</span></li>`; }).join('')}</ol></div>`;
+   <ol class="podium">${ids.map(t => { const x = lr.teams[t]; return `<li style="${t === me ? 'outline:2px solid var(--sel)' : ''}"><span class="rk">${x.rank}.</span><span>Echipa ${t}</span><span class="mv">${fmt(x.budget)} u.m.</span><span class="g" style="${scale3(grade(x.rank, ids.length), 6, 8, 10, false)}">${grade(x.rank, ids.length)}</span></li>`; }).join('')}</ol></div>`;
 }
 function viewResults(me) {
   const rp = roundPicker(); if (!rp) return finalCard(me) + noResults();
@@ -667,8 +683,9 @@ function viewResults(me) {
   <div class="card"><h3>Cote de piață în runda ${res.round}</h3><div class="share">${ids.map(t => `<div><span>Echipa ${t}</span><span class="bar"><i style="width:${res.teams[t].share / maxShare * 100}%;background:${t === me ? 'var(--or)' : 'var(--acc)'};opacity:${t === me || !me ? 1 : .55}"></i></span><span class="mv" style="text-align:right">${pct(res.teams[t].share)}</span></div>`).join('')}</div></div>
   <div class="card"><h3>Vânzările fiecărui brand în runda ${res.round}</h3>${maxB ? `<div class="scroll"><table><thead><tr><th></th>${ids.map(t => `<th class="${t === me ? 'me' : ''}">E${t}</th>`).join('')}</tr></thead><tbody>${brandRows}</tbody></table></div>` : '<p class="mut">Niciun brand pe piață.</p>'}</div>`;
 }
+const cvdBtn = () => `<button class="btn ghost sm cvdbtn" data-a="cvd" aria-pressed="${CVD}" title="Paletă portocaliu–albastru, ușor de distins și de cei care nu deosebesc roșul de verde">Culori pentru daltonism: ${CVD ? 'activ' : 'inactiv'}</button>`;
 function gridLegend(withCount) {
-  return `<div class="legend"><span><span class="scalebar"></span>vânzările segmentului / rundă: mici → mari</span>${withCount ? '<span><span class="cntdemo">2</span>branduri pe segment după runda trecută</span>' : ''}<span><span class="cntdemo" style="border-radius:99px">1</span>brandurile voastre</span></div>`;
+  return `<div class="legend"><span><span class="scalebar"></span>vânzările segmentului / rundă: mici → mari</span>${withCount ? '<span><span class="dotdemo"><i></i><i></i></span>câte branduri erau pe segment în runda trecută</span>' : ''}<span><span class="cntdemo">1</span>brandurile voastre</span>${cvdBtn()}</div>`;
 }
 function viewMap(me) {
   const rp = roundPicker(); if (!rp) return noResults();
@@ -679,15 +696,15 @@ function viewMap(me) {
   const perA = per.length ? [Math.min(...per), median(per), Math.max(...per)] : [0, 0, 0];
   const grid = gridHTML(id => {
     const n = res.map[idx(id)], s = segSales(id);
-    const html = mm === 'count' ? (n || '') : mm === 'sales' ? s : (n ? fmt(s / n) : '');
+    const html = mm === 'count' ? (n || '') : mm === 'sales' ? num(s) : (n ? num(Math.round(s / n)) : '');
     const style = mm === 'count' ? crowdBg(n, max) : mm === 'sales' ? salesBg(id) : (n ? scale3(s / n, ...perA, false) : '');
-    return { cls: (style ? 'sc ' : '') + (mm === 'count' ? 'big' : '') + (mineSet.has(id) ? ' selc' : ''), style, html: `<span>${html}</span>` };
+    return { cls: (style ? 'sc ' : '') + (mm === 'count' ? 'big' : '') + (mineSet.has(id) ? ' selc' : ''), style, html: mm === 'count' ? `<span>${html}</span>` : html };
   });
   const lg = mm === 'count' ? '<span><span class="scalebar rev"></span>1 brand → segment aglomerat</span>' : mm === 'sales' ? '<span><span class="scalebar"></span>vânzări segment: mici → mari</span>' : '<span><span class="scalebar"></span>vânzări pe brand: mici → mari</span>';
   const modes = [['count', 'Nr. branduri'], ['perbrand', 'Vânzări / brand'], ['sales', 'Vânzări segment']];
   return rp.html + `<div class="card"><h3>Numărul de branduri pe fiecare segment după runda ${res.round}</h3>
    <div class="rounds" style="margin-top:10px">${modes.map(([k, l]) => `<button data-a="mapmode" data-m="${k}" aria-current="${k === mm}">${l}</button>`).join('')}</div>
-   ${grid}<div class="legend">${lg}${me ? '<span><span class="sw" style="outline:3px solid var(--or);outline-offset:-2px"></span>segmentele echipei voastre</span>' : ''}</div></div>`;
+   ${grid}<div class="legend">${lg}${me ? '<span><span class="sw" style="outline:3px solid var(--sel);outline-offset:-2px"></span>segmentele echipei voastre</span>' : ''}${cvdBtn()}</div></div>`;
 }
 function viewPositions(me) {
   const rp = roundPicker(); if (!rp) return noResults();
@@ -700,8 +717,8 @@ function viewPositions(me) {
    <p class="small mut">Fiecare echipă poate avea maximum ${maxB} branduri.</p></div>`;
 }
 function viewRules() {
-  const costGrid = gridHTML(id => ({ cls: 'sc', html: `<span>${fmt(moveCost(START, id))}</span>`, style: costBg(id) }));
-  const salesGrid = gridHTML(id => ({ cls: 'sc', html: `<span>${segSales(id)}</span>`, style: salesBg(id) }));
+  const costGrid = gridHTML(id => ({ cls: 'sc', html: num(moveCost(START, id)), style: costBg(id) }));
+  const salesGrid = gridHTML(id => ({ cls: 'sc', html: num(segSales(id)), style: salesBg(id) }));
   const g = S.game;
   return `<div class="card"><h3>Pe scurt</h3><ul>
    <li>${g.numTeams} echipe, ${g.numRounds} runde; fiecare echipă are maximum ${g.maxBrands} branduri și pornește cu ${fmt(g.startBudget)} u.m. Scopul: bugetul cel mai mare la final.</li>
@@ -711,8 +728,8 @@ function viewRules() {
    <li>Costurile unei runde nu pot depăși bugetul de la începutul rundei. Brandurile lansate nu pot fi retrase.</li>
    <li>Segmente foarte atractive: A10 „status seekers”, D3 „fashion conscious”, H3 „budget conscious”, I8 „quality focused”.</li>
    <li>Nota finală: primele 2 echipe 10, ultimele 2 echipe 6, celelalte 8.</li></ul></div>
-  <div class="card"><h3>Vânzările unei runde pe fiecare segment</h3>${salesGrid}</div>
-  <div class="card"><h3>Costul lansării unui brand nou</h3>${costGrid}</div>`;
+  <div class="card"><h3>Vânzările unei runde pe fiecare segment</h3>${salesGrid}<div class="legend"><span><span class="scalebar"></span>vânzări mici → mari</span>${cvdBtn()}</div></div>
+  <div class="card"><h3>Costul lansării unui brand nou</h3>${costGrid}<div class="legend"><span><span class="scalebar rev"></span>cost mic → mare</span></div></div>`;
 }
 
 /* ---------- PROFESOR ---------- */
@@ -902,6 +919,7 @@ async function act(a, el) {
       case 'codes': showCodes(); break;
       case 'copylink': try { await navigator.clipboard.writeText(teamLink(ds.code)); toast('Link copiat'); } catch { toast(teamLink(ds.code), 6000); } break;
       case 'csv': csvExport(); break;
+      case 'cvd': CVD = !CVD; ls.set('pozitionare-cvd', CVD); applyCVD(); render(); toast(CVD ? 'Paletă pentru daltonism activată (portocaliu → albastru)' : 'Paleta standard roșu → verde'); break;
       case 'randomfill': {
         const prevR = resOf(g.round - 1);
         for (const t of S.teams) {
