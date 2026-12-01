@@ -17,6 +17,7 @@
 :root{--bg:#fff;--ink:#0b0b10;--mut:#596074;--line:#dfe3ee;--zone:#eef2ff;--card:#fff;--acc:#1240e0;--accInk:#1240e0;--ok:#0d7f57;--bad:#b3261e;--heat:18,64,224;color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0a0d18;--ink:#e8ebf5;--mut:#9aa3b8;--line:#252c44;--zone:#131a33;--card:#0f1426;--accInk:#8fa6ff;--ok:#3fd29b;--bad:#ff8a80;--heat:96,128,255;color-scheme:dark}}
 :root[data-theme=dark]{--bg:#0a0d18;--ink:#e8ebf5;--mut:#9aa3b8;--line:#252c44;--zone:#131a33;--card:#0f1426;--accInk:#8fa6ff;--ok:#3fd29b;--bad:#ff8a80;--heat:96,128,255;color-scheme:dark}
+[hidden]{display:none!important}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
@@ -143,30 +144,35 @@ td.l,th.l{text-align:left}
 <div id="modal" class="modal" hidden></div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
-<script type="module">
-{
+<script>
+/* Dacă scriptul principal nu pornește, afișăm cauza în loc de „Se încarcă…”. */
+window.__bootErrors = [];
+window.addEventListener('error', function (e) { window.__bootErrors.push((e.message || 'eroare') + (e.lineno ? ' (linia ' + e.lineno + ')' : '')); });
+setTimeout(function () {
+  if (window.__appStarted) return;
+  var a = document.getElementById('app');
+  a.innerHTML = '<div class="card"><h3>Aplicația nu a pornit</h3><p>Cel mai probabil, blocul de configurare Firebase din <b>index.html</b> a fost lipit greșit. ' +
+    'Între <code>FIREBASE_CONFIG =</code> și <code>;</code> trebuie să stea doar obiectul dintre acolade <code>{ apiKey: …, appId: … }</code>, fără liniile <code>import …</code> și fără <code>const firebaseConfig =</code>.</p>' +
+    '<p class="mut small">Detalii tehnice: ' + (window.__bootErrors.join(' · ') || 'scriptul nu s-a încărcat (verificați conexiunea la internet).').replace(/[<>&]/g, '') + '</p></div>';
+}, 8000);
+</script>
+<script>
 /* =====================================================================
    CONFIGURARE
-   Lipiți aici obiectul firebaseConfig din consola Firebase
-   (Project settings → Your apps → Web app → SDK setup and configuration).
+   Înlocuiți null cu obiectul firebaseConfig din consola Firebase
+   (Project settings → Your apps → Web app → SDK setup and configuration → Config).
+   Lipiți DOAR obiectul dintre acolade, de exemplu:
+     window.FIREBASE_CONFIG = { apiKey: "AIzaSyADUUCQUU-sPreN3-bJwsxyd19Pt9Ncc8A", authDomain: "test-joc-simulare-branding.firebaseapp.com", projectId: "test-joc-simulare-branding", storageBucket: "test-joc-simulare-branding.firebasestorage.app", messagingSenderId: "397484212693", appId: "1:397484212693:web:a12276e24eaaef9e92bd5c" };
    Dacă rămâne null, aplicația rulează în MOD DEMONSTRATIV: totul se
    salvează doar în browserul curent, util pentru a o încerca.
    ===================================================================== */
-const FIREBASE_CONFIG = const firebaseConfig = {
-
-  apiKey: "AIzaSyADUUCQUU-sPreN3-bJwsxyd19Pt9Ncc8A",
-
-  authDomain: "test-joc-simulare-branding.firebaseapp.com",
-
-  projectId: "test-joc-simulare-branding",
-
-  storageBucket: "test-joc-simulare-branding.firebasestorage.app",
-
-  messagingSenderId: "397484212693",
-
-  appId: "1:397484212693:web:a12276e24eaaef9e92bd5c"
-
-};
+window.FIREBASE_CONFIG = null;
+</script>
+<script type="module">
+{
+window.__appStarted = true;
+const FIREBASE_CONFIG = window.FIREBASE_CONFIG || (typeof firebaseConfig !== 'undefined' ? firebaseConfig : null);
+const CONFIG_BROKEN = window.FIREBASE_CONFIG === undefined && typeof firebaseConfig === 'undefined';
 const FIREBASE_VERSION = '10.12.2';
 
 /* =====================================================================
@@ -896,8 +902,9 @@ document.addEventListener('submit', async e => {
    PORNIRE
    ===================================================================== */
 (async () => {
+  if (CONFIG_BROKEN) { $('#app').innerHTML = `<div class="card"><h3>Configurarea Firebase are o greșeală</h3><p>În <b>index.html</b>, linia <code>window.FIREBASE_CONFIG = …;</code> trebuie să conțină doar obiectul dintre acolade <code>{ apiKey: …, appId: … }</code>, fără liniile <code>import …</code> copiate din consola Firebase.</p><p class="mut small">${esc(window.__bootErrors.join(' · '))}</p></div>`; return; }
   try { api = FIREBASE_CONFIG ? await makeFirebase(FIREBASE_CONFIG) : makeDemo(); }
-  catch (e) { $('#app').innerHTML = `<div class="card"><h3>Nu s-a putut încărca Firebase</h3><p class="mut">${esc(e.message)}</p></div>`; return; }
+  catch (e) { $('#app').innerHTML = `<div class="card"><h3>Nu s-a putut încărca Firebase</h3><p class="mut">${esc(e.message)}</p><p class="mut small">Verificați că obiectul de configurare este copiat complet și că aveți conexiune la internet.</p></div>`; return; }
   let q = null; try { q = new URLSearchParams(location.search); } catch {}
   const wantAdmin = (q && q.has('admin')) || location.hash === '#admin';
   if (q && q.get('g') && q.get('t')) {
